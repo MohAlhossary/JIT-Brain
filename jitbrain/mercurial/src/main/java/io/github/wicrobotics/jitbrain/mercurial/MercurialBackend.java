@@ -12,9 +12,11 @@ import io.github.wicrobotics.jitbrain.geometry.Pose;
 import io.github.wicrobotics.jitbrain.mapping.Mapping;
 import io.github.wicrobotics.jitbrain.plan.Plan;
 import io.github.wicrobotics.jitbrain.plan.Step;
+import io.github.wicrobotics.jitbrain.routine.Routine;
 import io.github.wicrobotics.jitbrain.runtime.Backend;
 import io.github.wicrobotics.jitbrain.runtime.Clock;
 import io.github.wicrobotics.jitbrain.runtime.DeviceRegistry;
+import io.github.wicrobotics.jitbrain.runtime.DriveAdapter;
 import io.github.wicrobotics.jitbrain.runtime.PlanRun;
 
 /**
@@ -46,26 +48,57 @@ public final class MercurialBackend implements Backend {
     @Override
     public void run(final Plan plan, Mapping mapping) {
         final Telemetry telemetry = ctx.telemetry();
-        final Telemetry.Item state = telemetry.addData("JIT Brain", "building the robot");
-        final Telemetry.Item running = telemetry.addData("Running", "-");
-        final Telemetry.Item counts = telemetry.addData("Steps", "-");
-        final Telemetry.Item pose = telemetry.addData("Pose", "-");
-        final Telemetry.Item last = telemetry.addData("Last message", "-");
+        final Telemetry.Item[] items = items(telemetry);
 
         // Devices may ask for any of these in their constructor.
         final DeviceRegistry robot = new DeviceRegistry(mapping,
                 Arrays.<Object>asList(ctx, ctx.hardwareMap(), telemetry, Clock.SYSTEM),
                 new FtcHardware(ctx.hardwareMap()), loader)
                 .with(new ContinuationAdapter());
-        final PlanRun run = new PlanRun(plan, robot, Clock.SYSTEM, new PlanRun.Log() {
+        final PlanRun run = new PlanRun(plan, robot, Clock.SYSTEM, log(items));
+        if (robot.drive() != null) robot.drive().setStartPose(plan.start);
+        execute(ctx, plan, run, robot.drive(), items, ready);
+    }
+
+    /**
+     * Runs a routine written in Java (see {@link Routine}, and "jitbrain emit") as the current
+     * program: waits for PLAY, runs to the end or until STOP.
+     *
+     * @param drive the drivetrain, or null if the routine has no drive steps
+     */
+    public static void run(Context ctx, Routine routine, DriveAdapter drive) {
+        final Telemetry.Item[] items = items(ctx.telemetry());
+        PlanRun run = routine.build(drive, Clock.SYSTEM, log(items), new ContinuationAdapter());
+        int steps = routine.plan().steps.size() - 1;
+        execute(ctx, routine.plan(), run, drive, items,
+                "\"" + routine.plan().name + "\" is ready: " + steps + " step" + (steps == 1 ? "" : "s") + ". Press PLAY.");
+    }
+
+    private static Telemetry.Item[] items(Telemetry telemetry) {
+        return new Telemetry.Item[]{
+                telemetry.addData("JIT Brain", "building the robot"),
+                telemetry.addData("Running", "-"),
+                telemetry.addData("Steps", "-"),
+                telemetry.addData("Pose", "-"),
+                telemetry.addData("Last message", "-")};
+    }
+
+    private static PlanRun.Log log(final Telemetry.Item[] items) {
+        return new PlanRun.Log() {
             @Override
             public void message(String text) {
                 RobotLog.ii(TAG, text);
-                last.setValue(text);
+                items[4].setValue(text);
             }
-        });
-        if (robot.drive() != null) robot.drive().setStartPose(plan.start);
+        };
+    }
 
+    private static void execute(Context ctx, final Plan plan, final PlanRun run, final DriveAdapter drive,
+                                Telemetry.Item[] items, final String ready) {
+        final Telemetry.Item state = items[0];
+        final Telemetry.Item running = items[1];
+        final Telemetry.Item counts = items[2];
+        final Telemetry.Item pose = items[3];
         final double[] finishedAt = {-1};
         Runnable display = () -> {
             if (!run.hasBegun()) {
@@ -99,8 +132,8 @@ public final class MercurialBackend implements Backend {
             counts.setValue(done + " done, " + waiting + " waiting"
                     + (skipped > 0 ? ", " + skipped + " SKIPPED" : "")
                     + (failed > 0 ? ", " + failed + " FAILED" : ""));
-            if (robot.drive() != null) {
-                Pose p = robot.drive().pose();
+            if (drive != null) {
+                Pose p = drive.pose();
                 pose.setValue(String.format(Locale.US, "x %.1f  y %.1f  heading %.0f", p.x, p.y, p.heading));
             }
         };

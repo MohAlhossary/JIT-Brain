@@ -8,6 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.wicrobotics.jitbrain.convert.VisualizerConverter;
+import io.github.wicrobotics.jitbrain.emit.Emitter;
+import io.github.wicrobotics.jitbrain.emit.MercurialJavaEmitter;
+import io.github.wicrobotics.jitbrain.emit.MercurialKotlinEmitter;
+import io.github.wicrobotics.jitbrain.emit.PedroJavaEmitter;
+import io.github.wicrobotics.jitbrain.emit.PedroKotlinEmitter;
 import io.github.wicrobotics.jitbrain.lang.SchemaWriter;
 import io.github.wicrobotics.jitbrain.lang.ScriptReader;
 import io.github.wicrobotics.jitbrain.mapping.Mapping;
@@ -21,6 +26,7 @@ import io.github.wicrobotics.jitbrain.util.ScriptError;
  *
  * <pre>
  *   convert drawing.pp.json [-o script.yaml] [--name "Blue Near"]
+ *   emit script.yaml mapping.xml [--as mercurial-java] [--package p] [-o folder]
  *                                            make a script from a Visualizer drawing, or update
  *                                            the paths of an existing script (steps are kept)
  *   check  script.yaml [mapping.xml]         check a script and list every mistake
@@ -39,9 +45,13 @@ public final class Main {
         List<String> plain = new ArrayList<>();
         String out = null;
         String name = null;
+        String as = "mercurial-java";
+        String packageName = "org.firstinspires.ftc.teamcode";
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("-o") && i + 1 < args.length) out = args[++i];
             else if (args[i].equals("--name") && i + 1 < args.length) name = args[++i];
+            else if (args[i].equals("--as") && i + 1 < args.length) as = args[++i];
+            else if (args[i].equals("--package") && i + 1 < args.length) packageName = args[++i];
             else plain.add(args[i]);
         }
         if (plain.isEmpty()) return usage();
@@ -53,6 +63,9 @@ public final class Main {
                 case "check":
                     if (plain.size() < 2 || plain.size() > 3) return usage();
                     return check(plain.get(1), plain.size() == 3 ? plain.get(2) : null);
+                case "emit":
+                    if (plain.size() != 3) return usage();
+                    return emit(plain.get(1), plain.get(2), as, packageName, out);
                 case "schema":
                     if (plain.size() > 2) return usage();
                     write(out, SchemaWriter.write(plain.size() == 2 ? mapping(plain.get(1)) : null));
@@ -109,6 +122,26 @@ public final class Main {
         return 0;
     }
 
+    /** Writes a script as source code. {@code out} may be a folder (the file is named after the script) or a file. */
+    private static int emit(String script, String mappingFile, String as, String packageName, String out) throws IOException {
+        Emitter emitter;
+        switch (as) {
+            case "mercurial-java": emitter = new MercurialJavaEmitter(packageName); break;
+            case "mercurial-kotlin": emitter = new MercurialKotlinEmitter(packageName); break;
+            case "pedro-java": emitter = new PedroJavaEmitter(packageName); break;
+            case "pedro-kotlin": emitter = new PedroKotlinEmitter(packageName); break;
+            default:
+                System.err.println("--as must be mercurial-java, mercurial-kotlin, pedro-java or pedro-kotlin, not \"" + as + "\".");
+                return 2;
+        }
+        Mapping mapping = mapping(mappingFile);
+        Plan plan = ScriptReader.read(read(script), new File(script).getName(), mapping);
+        String source = emitter.emit(plan, mapping);
+        if (out != null && new File(out).isDirectory()) out = new File(out, emitter.fileName(plan)).getPath();
+        write(out, source);
+        return 0;
+    }
+
     static Mapping mapping(String file) throws IOException {
         return MappingReader.read(read(file), new File(file).getName());
     }
@@ -132,6 +165,9 @@ public final class Main {
                 + "                                         make a script from a Visualizer drawing, or update\n"
                 + "                                         the paths of an existing script (steps are kept)\n"
                 + "  check  <script.yaml> [mapping.xml]     check a script and list every mistake\n"
+                + "  emit   <script.yaml> <mapping.xml> [--as mercurial-java|mercurial-kotlin|pedro-java|pedro-kotlin]\n"
+                + "         [--package org.firstinspires.ftc.teamcode] [-o folder-or-file]\n"
+                + "                                         write the script as Java or Kotlin source code\n"
                 + "  schema [mapping.xml] [-o file]         write the JSON Schema that editors use");
         return 2;
     }

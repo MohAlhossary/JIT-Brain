@@ -530,7 +530,8 @@ public final class PlanRun {
     }
 
     private static String label(Step step) {
-        return step.idGiven ? step.id : step.command + " on line " + step.line;
+        if (step.idGiven) return step.id;
+        return step.line > 0 ? step.command + " on line " + step.line : step.command;
     }
 
     private static String name(Step step) {

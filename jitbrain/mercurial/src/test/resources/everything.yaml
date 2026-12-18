@@ -1,0 +1,60 @@
+jitbrain: 1
+auto: Every Feature
+group: Blue
+then: Cortex
+start: {x: 0, y: 0, heading: 0}
+points:
+  hive: {x: 72, y: 130}
+paths:
+  out: {to: [10, 0]}
+  sweep:
+    heading: {linear: [0, 90]}
+    segments:
+      - {to: [10, 0]}
+      - {to: [20, 10], curve: [[20, 0]], heading: {facing: hive, reverse: true}}
+  back:
+    to: [0, 0]
+    through: [[10, 5]]
+    heading:
+      - {until: 0.5, heading: reverse-tangent}
+      - {until: 1, heading: {constant: 0}}
+steps:
+  - together:
+      - follow: {path: sweep, hold-end: false}
+        id: sweeping
+      - repeat:
+          times: 2
+          steps:
+            - drop-pollen
+            - wait: 250ms
+    id: "class"
+    run-at-most: 5s
+  - follow: back
+  - follow: out
+  - go-to: hive
+  - go-to: {x: 1, y: 2, heading: 180}
+  - translate: {forward: 5, left: 1}
+  - translate: {dx: -5}
+  - rotate: {to: 90, tolerance: 1}
+  - rotate: -90
+  - hold:
+  - hold: {x: 0, y: 0, heading: 0}
+  - spin-up: 2500
+    id: spin
+    start-with: sweeping + 0.5s
+  - light: blue
+    at-location: {path: sweep, progress: 0.8}
+  - arm: -0.5
+    at-time: 20s
+  - wave: {twice: true}
+  - shoot-pollen: {count: 2}
+    start-after: [spin, sweeping]
+    when: [shooter-ready, not jammed]
+    at-location: {x: 0, y: 0, within: 4}
+    wait-at-most: 2s
+    if-late: run
+    run-at-most: 3s
+    before: last
+  - log: "said \"hi\""
+  - stop:
+    id: last

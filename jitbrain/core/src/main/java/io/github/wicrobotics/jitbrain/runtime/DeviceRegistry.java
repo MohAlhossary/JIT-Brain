@@ -150,43 +150,19 @@ public final class DeviceRegistry implements Robot {
             args[i] = convert(step.args.get(bound.params[i].name), bound.types[i]);
         }
         Object result = invoke(bound.method, bound.target, args);
-
-        Action inner = null;
-        if (result instanceof Action) {
-            inner = (Action) result;
-        } else if (result != null) {
-            for (ResultAdapter adapter : adapters) {
-                inner = adapter.adapt(result);
-                if (inner != null) break;
-            }
-        }
-        if (inner == null && bound.doneWhen == null && bound.cancel == null) return null;   // finished already
-
-        final Action running = inner;
-        return new Action() {
+        Actions.Check doneWhen = bound.doneWhen == null ? null : new Actions.Check() {
             @Override
-            public boolean isDone() {
-                if (running != null && !running.isDone()) return false;
-                if (bound.doneWhen == null) return true;
-                try {
-                    return condition(bound.doneWhen);
-                } catch (Exception e) {
-                    throw new IllegalStateException(e.getMessage(), e);
-                }
-            }
-
-            @Override
-            public void cancel() {
-                if (running != null) running.cancel();
-                if (bound.cancel != null) {
-                    try {
-                        invoke(bound.cancel, bound.target, new Object[0]);
-                    } catch (Exception e) {
-                        throw new IllegalStateException(e.getMessage(), e);
-                    }
-                }
+            public boolean isTrue() throws Exception {
+                return condition(bound.doneWhen);
             }
         };
+        Actions.Stop cancel = bound.cancel == null ? null : new Actions.Stop() {
+            @Override
+            public void run() throws Exception {
+                invoke(bound.cancel, bound.target, new Object[0]);
+            }
+        };
+        return Actions.of(result, adapters, doneWhen, cancel);
     }
 
     @Override
