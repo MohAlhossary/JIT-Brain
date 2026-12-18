@@ -404,6 +404,8 @@ public class ScriptReaderTest {
         refuses("  - follow: path-1\n    id: a\n    id: b\n", 11, "\"id\" is written twice");
         refuses("  - follow: &p path-1\n", 9, "anchors and aliases");
         refuses("  - follow: path-1\n   id: a\n", 10, "not valid YAML");
+        refuses("  - stop   # done\n    at-time: 20s\n", 9, "\"stop\" has options below it, so it needs a colon",
+                "Write \"- stop:\".");
         refusesScript("jitbrain: 1\n---\njitbrain: 1\n", 2, "not valid YAML");
     }
 

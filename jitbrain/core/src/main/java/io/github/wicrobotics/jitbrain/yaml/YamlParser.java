@@ -42,6 +42,12 @@ public final class YamlParser {
         } catch (MarkedYamlEngineException e) {
             Optional<Mark> mark = e.getProblemMark();
             int line = mark.isPresent() ? mark.get().getLine() + 1 : 0;
+            String bare = bareCommandAbove(text, line);
+            if (bare != null) {
+                // "- stop" is fine alone, but with options below it the command needs its colon.
+                throw new ScriptError(file, line - 1, "\"" + bare + "\" has options below it, so it needs a colon.",
+                        "Write \"- " + bare + ":\".");
+            }
             throw new ScriptError(file, line, "this is not valid YAML: " + e.getProblem() + ".",
                     hintFor(e.getProblem()));
         } catch (YamlEngineException e) {
@@ -49,6 +55,24 @@ public final class YamlParser {
         }
         if (!root.isPresent()) return YNode.nothing(1);
         return convert(root.get(), file);
+    }
+
+    /** The command on the line above the given one, when that line is just a dash and one word. */
+    private static String bareCommandAbove(String text, int line) {
+        String[] lines = text.split("\n", -1);
+        if (line < 2 || line > lines.length) return null;
+        String above = lines[line - 2];
+        int hash = above.indexOf(" #");
+        if (hash >= 0) above = above.substring(0, hash);
+        above = above.trim();
+        if (!above.startsWith("- ")) return null;
+        String word = above.substring(2).trim();
+        if (word.isEmpty() || !lines[line - 1].contains(":")) return null;
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            if (!(c == '-' || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) return null;
+        }
+        return word;
     }
 
     private static void refuseTabs(String text, String file) {

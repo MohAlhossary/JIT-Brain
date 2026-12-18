@@ -199,6 +199,12 @@ Details:
 - **`rotate`** `rotate: 90` turns 90° counter-clockwise from the current heading; `rotate: -90` turns
   clockwise. `rotate: {to: 180}` turns to face 180°. `rotate: {by: 90, tolerance: 1}` changes how
   close counts as done (default 2°).
+- **Where relative moves start from.** `translate`, `rotate: 90` and a `go-to` without `heading`
+  count from where the robot was last *told* to be (the end of the path it followed, the heading it
+  was told to turn to), not from what the sensors read at that instant. So `rotate: 90` four times
+  ends facing exactly where it began, and small errors do not add up. The one exception: after a
+  drive step was cut short or the drive was stopped, the next move counts from where the robot
+  really is.
 - **`hold`** Empty holds where the robot is now. `hold: {x: 56, y: 30, heading: 90}` holds a given pose.
   The robot keeps holding until another drive command.
 - **`wait`** only delays the steps after it. Mechanisms keep doing what they were doing.
