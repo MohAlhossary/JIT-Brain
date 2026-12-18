@@ -1,6 +1,21 @@
 classDiagram
   direction TB
+  namespace ftc {
+    class FtcScripts:::ftc {
+      registers one OpMode per script
+    }
+    class FtcLoop:::ftc {
+      +run(opMode, script)
+      +run(opMode, routine, drive)
+    }
+  }
   namespace core {
+    class Backend:::core {
+      <<interface>>
+      +run(plan, mapping)
+    }
+    class LoopBackend:::core {
+    }
     class PlanRun:::core {
       +begin()
       +tick()
@@ -23,8 +38,8 @@ classDiagram
       <<interface>>
       +update()
     }
-  }
-  namespace core.geometry {
+    class DeviceRegistry:::core {
+    }
     class PathGeometry:::core {
       +pointAt(progress)
       +headingAt(progress)
@@ -39,8 +54,14 @@ classDiagram
     }
   }
 
+  FtcScripts --> FtcLoop : runs
+  Backend <|.. LoopBackend
+  FtcLoop --> LoopBackend
+  LoopBackend --> PlanRun
+  LoopBackend --> Periodic : updates
   PlanRun --> Clock
   PlanRun --> DriveAdapter
+  PlanRun --> DeviceRegistry
   DriveAdapter ..> PathGeometry
   DriveAdapter <|.. PedroDrive
   Periodic <|.. PedroDrive

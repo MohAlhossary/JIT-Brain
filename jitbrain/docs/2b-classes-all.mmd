@@ -24,6 +24,8 @@ classDiagram
       <<interface>>
       +run(plan, mapping)
     }
+    class LoopBackend:::core {
+    }
     class PlanRun:::core {
       +begin()
       +tick()
@@ -42,18 +44,12 @@ classDiagram
       +pose()
       +progress()
     }
-    class DeviceRegistry:::core {
-    }
     class Periodic:::core {
       <<interface>>
       +update()
     }
-  }
-  namespace core.loop {
-    class LoopBackend:::core {
+    class DeviceRegistry:::core {
     }
-  }
-  namespace core.geometry {
     class PathGeometry:::core {
       +pointAt(progress)
       +headingAt(progress)

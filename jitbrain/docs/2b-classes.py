@@ -1,58 +1,61 @@
 """Writes the Mermaid sources of the runtime class diagrams (2b-classes-*.mmd).
 
-One description of classes and arrows gives five figures: every package together, and one per
-scenario (the core with mercurial, ftc, pedro or TeamCode). A core class is left out of a scenario
-it has nothing to do with. A class stays directly in the core only when at least two scenarios
-use it; the others sit in sub-packages (geometry and routine are real Java packages, loop and
-standalone are groupings made for these figures: their classes live in the runtime package). The SVG and PNG of each scenario are cut out of the picture of the
-collective figure, so that every class stays where it is in the collective figure.
+One description of classes and arrows gives four figures: every package together, and one per
+scenario, a scenario being one way of running a robot:
 
-Usage: python 2b-classes.py <output folder> [pedro-first|teamcode-first]
+  mercurial-pedro  JIT Brain on MercurialFTC on Pedro Pathing (the BIOBUZZ robot as built):
+                   core + mercurial + pedro + TeamCode
+  pedro            JIT Brain on Pedro Pathing, scripts in a plain FTC OpMode: core + ftc + pedro
+  standalone       JIT Brain handling the robot on its own: core + ftc + a follower of our own
+                   (not written yet)
+
+A class is left out of a scenario that does not use it. A core class stays directly in the core
+only when at least two scenarios use it; the others sit in a sub-package. The SVG and PNG of each
+scenario are cut out of the picture of the collective figure, so every class keeps its place.
+
+Usage: python 2b-classes.py <output folder>
 """
 import sys
 
-ALL = ('mercurial', 'ftc', 'pedro', 'teamcode')
+ALL = ('mercurial-pedro', 'pedro', 'standalone')
+B, N, S = ALL
 # package -> (class, members, colour, scenarios that show it)
 P = {
  'mercurial': [
-  ('JitBrain', ['registers one program per script'], 'merc', ('mercurial',)),
-  ('MercurialBackend', [], 'merc', ('mercurial',)),
-  ('PlanProcess', ['ticks PlanRun on every scheduler poll'], 'merc', ('mercurial',)),
+  ('JitBrain', ['registers one program per script'], 'merc', (B,)),
+  ('MercurialBackend', [], 'merc', (B,)),
+  ('PlanProcess', ['ticks PlanRun on every scheduler poll'], 'merc', (B,)),
  ],
  'ftc': [
-  ('FtcScripts', ['registers one OpMode per script'], 'ftc', ('ftc',)),
-  ('FtcLoop', ['+run(opMode, script)', '+run(opMode, routine, drive)'], 'ftc', ('ftc',)),
+  ('FtcScripts', ['registers one OpMode per script'], 'ftc', (N, S)),
+  ('FtcLoop', ['+run(opMode, script)', '+run(opMode, routine, drive)'], 'ftc', (N, S)),
  ],
  'core': [
-  ('Backend', ['<<interface>>', '+run(plan, mapping)'], 'core', ('mercurial', 'ftc')),
+  ('Backend', ['<<interface>>', '+run(plan, mapping)'], 'core', ALL),
+  ('LoopBackend', [], 'core', (N, S)),
   ('PlanRun', ['+begin()', '+tick()', '+isOver()', '+abort()'], 'core', ALL),
   ('Clock', ['<<interface>>', '+seconds()'], 'core', ALL),
   ('DriveAdapter', ['<<interface>>', '+follow(pathGeometry, holdEnd)', '+hold(pose)', '+stop()', '+pose()', '+progress()'], 'core', ALL),
-  ('DeviceRegistry', [], 'core', ('mercurial', 'ftc', 'teamcode')),
-  ('Periodic', ['<<interface>>', '+update()'], 'core', ('ftc', 'pedro')),
- ],
- 'core.loop': [
-  ('LoopBackend', [], 'core', ('ftc',)),
- ],
- 'core.geometry': [
-  ('PathGeometry', ['+pointAt(progress)', '+headingAt(progress)', '+progressNear(point)'], 'core', ('pedro',)),
+  ('Periodic', ['<<interface>>', '+update()'], 'core', (N, S)),
+  ('DeviceRegistry', [], 'core', ALL),
+  ('PathGeometry', ['+pointAt(progress)', '+headingAt(progress)', '+progressNear(point)'], 'core', ALL),
  ],
  'core.routine': [
-  ('Routine', ['+follow(path)', '+command(name, mechanism)', '+build(drive, clock) PlanRun'], 'core', ('teamcode',)),
+  ('Routine', ['+follow(path)', '+command(name, mechanism)', '+build(drive, clock) PlanRun'], 'core', (B,)),
  ],
  'core.standalone': [
-  ('BuiltInFollower', ['not written yet'], 'later', ()),
-  ('Localizer', ['<<interface>>'], 'core', ()),
-  ('DriveOutput', ['<<interface>>'], 'core', ()),
+  ('BuiltInFollower', ['not written yet'], 'later', (S,)),
+  ('Localizer', ['<<interface>>'], 'core', (S,)),
+  ('DriveOutput', ['<<interface>>'], 'core', (S,)),
  ],
  'pedro': [
-  ('PedroDrive', [], 'pedro', ('pedro',)),
-  ('PedroPaths', ['+path(pathGeometry)'], 'pedro', ('pedro',)),
+  ('PedroDrive', [], 'pedro', (N,)),
+  ('PedroPaths', ['+path(pathGeometry)'], 'pedro', (B, N)),
  ],
  'TeamCode': [
-  ('Drivetrain', [], 'team', ('teamcode',)),
-  ('Midbrain', ['+shootPollen(count)', '+shootNectar(count)', '+dropPollen(count)', '+dropNectar(count)'], 'team', ('teamcode',)),
-  ('Mechanisms', ['Intake, Elevator, Sorter, Shooter'], 'team', ('teamcode',)),
+  ('Drivetrain', [], 'team', (B,)),
+  ('Midbrain', ['+shootPollen(count)', '+shootNectar(count)', '+dropPollen(count)', '+dropNectar(count)'], 'team', (B,)),
+  ('Mechanisms', ['Intake, Elevator, Sorter, Shooter'], 'team', (B,)),
  ],
 }
 R = [
@@ -73,8 +76,7 @@ STYLE = '''  classDef core fill:#eeeeee,stroke:#666666,color:#111111
   classDef team fill:#dff3e2,stroke:#2e8b45,color:#111111
   classDef later fill:#fde4ec,stroke:#c2457a,color:#111111,stroke-dasharray:6 4
 '''
-ORDER = {'pedro-first': ['mercurial', 'ftc', 'core', 'core.loop', 'core.geometry', 'core.routine', 'core.standalone', 'pedro', 'TeamCode'],
-         'teamcode-first': ['mercurial', 'ftc', 'core', 'core.loop', 'core.geometry', 'core.routine', 'core.standalone', 'TeamCode', 'pedro']}
+ORDER = ['mercurial', 'ftc', 'core', 'core.routine', 'core.standalone', 'pedro', 'TeamCode']
 
 def classes(view):
     """package -> the classes a view shows; view None is the collective figure."""
@@ -99,6 +101,6 @@ def source(view, order):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    order = ORDER[sys.argv[2] if len(sys.argv) > 2 else 'pedro-first']
+    order = ORDER
     for view in (None,) + ALL:
         open('%s/2b-classes-%s.mmd' % (out, view or 'all'), 'w', encoding='utf8', newline='\n').write(source(view, order))

@@ -11,10 +11,11 @@ file is listed on the Driver Station with its line number and a suggestion, and 
 - [LANGUAGE.md](LANGUAGE.md) defines the script language and the mapping file.
 - [TELEOP-IDEAS.md](TELEOP-IDEAS.md) lists what the same package can do for TeleOp.
 - [docs/](docs) has the design diagrams: [data flow](docs/1-data-flow.svg),
-  [classes of the language](docs/2a-classes-core.svg), classes of the runtime ([all packages](docs/2b-classes-all.svg), then the core with
-  [mercurial](docs/2b-classes-mercurial.svg), [ftc](docs/2b-classes-ftc.svg), [pedro](docs/2b-classes-pedro.svg)
-  or [TeamCode](docs/2b-classes-teamcode.svg), each cut out of the first so classes keep their place;
-  `docs/2b-classes.py` holds the one description they all come from),
+  [classes of the language](docs/2a-classes-core.svg), classes of the runtime ([all packages](docs/2b-classes-all.svg), then one figure per way of
+  running: [on MercurialFTC and Pedro Pathing](docs/2b-classes-mercurial-pedro.svg),
+  [on Pedro Pathing alone](docs/2b-classes-pedro.svg), [on its own](docs/2b-classes-standalone.svg);
+  each is cut out of the first so classes keep their place, and `docs/2b-classes.py` holds the one
+  description they all come from),
   [sequence](docs/3-sequence.svg), [interaction](docs/4-interaction.svg).
 
 ## From a drawing to a moving robot

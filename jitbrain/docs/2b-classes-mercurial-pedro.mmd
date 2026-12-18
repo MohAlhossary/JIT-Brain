@@ -1,6 +1,20 @@
 classDiagram
   direction TB
+  namespace mercurial {
+    class JitBrain:::merc {
+      registers one program per script
+    }
+    class MercurialBackend:::merc {
+    }
+    class PlanProcess:::merc {
+      ticks PlanRun on every scheduler poll
+    }
+  }
   namespace core {
+    class Backend:::core {
+      <<interface>>
+      +run(plan, mapping)
+    }
     class PlanRun:::core {
       +begin()
       +tick()
@@ -21,12 +35,22 @@ classDiagram
     }
     class DeviceRegistry:::core {
     }
+    class PathGeometry:::core {
+      +pointAt(progress)
+      +headingAt(progress)
+      +progressNear(point)
+    }
   }
   namespace core.routine {
     class Routine:::core {
       +follow(path)
       +command(name, mechanism)
       +build(drive, clock) PlanRun
+    }
+  }
+  namespace pedro {
+    class PedroPaths:::pedro {
+      +path(pathGeometry)
     }
   }
   namespace TeamCode {
@@ -43,11 +67,18 @@ classDiagram
     }
   }
 
+  JitBrain --> MercurialBackend : runs
+  Backend <|.. MercurialBackend
+  MercurialBackend --> PlanProcess
+  PlanProcess --> PlanRun
   PlanRun <-- Routine : builds
   PlanRun --> Clock
   PlanRun --> DriveAdapter
   PlanRun --> DeviceRegistry
+  DriveAdapter ..> PathGeometry
   DriveAdapter <|.. Drivetrain
+  Drivetrain --> PedroPaths
+  PathGeometry <.. PedroPaths
   DeviceRegistry ..> Midbrain : creates from XML
   Midbrain --> Mechanisms
   Midbrain --> Routine : game actions
