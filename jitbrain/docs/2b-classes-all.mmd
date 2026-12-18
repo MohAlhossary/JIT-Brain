@@ -1,0 +1,126 @@
+classDiagram
+  direction TB
+  namespace mercurial {
+    class JitBrain:::merc {
+      registers one program per script
+    }
+    class MercurialBackend:::merc {
+    }
+    class PlanProcess:::merc {
+      ticks PlanRun on every scheduler poll
+    }
+  }
+  namespace ftc {
+    class FtcScripts:::ftc {
+      registers one OpMode per script
+    }
+    class FtcLoop:::ftc {
+      +run(opMode, script)
+      +run(opMode, routine, drive)
+    }
+  }
+  namespace core {
+    class Backend:::core {
+      <<interface>>
+      +run(plan, mapping)
+    }
+    class LoopBackend:::core {
+    }
+    class PlanRun:::core {
+      +begin()
+      +tick()
+      +isOver()
+      +abort()
+    }
+    class Clock:::core {
+      <<interface>>
+      +seconds()
+    }
+    class DriveAdapter:::core {
+      <<interface>>
+      +follow(pathGeometry, holdEnd)
+      +hold(pose)
+      +stop()
+      +pose()
+      +progress()
+    }
+    class Periodic:::core {
+      <<interface>>
+      +update()
+    }
+    class DeviceRegistry:::core {
+    }
+    class BuiltInFollower:::later {
+      not written yet
+    }
+    class PathGeometry:::core {
+      +pointAt(progress)
+      +headingAt(progress)
+      +progressNear(point)
+    }
+    class Localizer:::core {
+      <<interface>>
+    }
+    class DriveOutput:::core {
+      <<interface>>
+    }
+    class Routine:::core {
+      +follow(path)
+      +command(name, mechanism)
+      +build(drive, clock) PlanRun
+    }
+  }
+  namespace pedro {
+    class PedroPaths:::pedro {
+      +path(pathGeometry)
+    }
+    class PedroDrive:::pedro {
+    }
+  }
+  namespace TeamCode {
+    class Drivetrain:::team {
+    }
+    class Midbrain:::team {
+      +shootPollen(count)
+      +shootNectar(count)
+      +dropPollen(count)
+      +dropNectar(count)
+    }
+    class Mechanisms:::team {
+      Intake, Elevator, Sorter, Shooter
+    }
+  }
+
+  JitBrain --> MercurialBackend : runs
+  FtcScripts --> FtcLoop : runs
+  Backend <|.. MercurialBackend
+  Backend <|.. LoopBackend
+  FtcLoop --> LoopBackend
+  MercurialBackend --> PlanProcess
+  PlanProcess --> PlanRun
+  LoopBackend --> PlanRun
+  LoopBackend --> Periodic : updates
+  PlanRun <-- Routine : builds
+  PlanRun --> Clock
+  PlanRun --> DriveAdapter
+  PlanRun --> DeviceRegistry
+  DriveAdapter ..> PathGeometry
+  DriveAdapter <|.. Drivetrain
+  DriveAdapter <|.. PedroDrive
+  DriveAdapter <|.. BuiltInFollower
+  Periodic <|.. PedroDrive
+  Drivetrain --> PedroPaths
+  PedroDrive --> PedroPaths
+  PathGeometry <.. PedroPaths
+  BuiltInFollower --> Localizer
+  BuiltInFollower --> DriveOutput
+  DeviceRegistry ..> Midbrain : creates from XML
+  Midbrain --> Mechanisms
+  Midbrain --> Routine : game actions
+
+  classDef core fill:#eeeeee,stroke:#666666,color:#111111
+  classDef merc fill:#dbe8ff,stroke:#3f6fcf,color:#111111
+  classDef ftc fill:#ebe1fb,stroke:#7a4fc2,color:#111111
+  classDef pedro fill:#ffe9c7,stroke:#c07a12,color:#111111
+  classDef team fill:#dff3e2,stroke:#2e8b45,color:#111111
+  classDef later fill:#fde4ec,stroke:#c2457a,color:#111111,stroke-dasharray:6 4
