@@ -1,0 +1,36 @@
+//
+// jitbrain-pedro: turns a JIT Brain path into a Pedro Pathing path.
+// Plain Java. The only place, with jitbrain-mercurial, that knows Pedro Pathing exists.
+//
+plugins {
+    id 'java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-options'
+}
+
+dependencies {
+    api project(':jitbrain-core')
+    // The robot app brings Pedro Pathing itself (com.pedropathing:revhub), so it is not packaged twice.
+    compileOnly 'com.pedropathing:core:3.0.1'
+
+    testImplementation 'com.pedropathing:core:3.0.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation project(':jitbrain-core').sourceSets.test.output
+}
+
+test {
+    useJUnit()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}

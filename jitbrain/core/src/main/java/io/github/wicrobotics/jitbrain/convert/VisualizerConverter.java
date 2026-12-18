@@ -401,10 +401,6 @@ public final class VisualizerConverter {
                     notes.add("\"" + pathName + "\": heading piece " + (i + 1) + " does not move forward along the path and was left out.");
                     continue;
                 }
-                if (linked && geometry.isApproximate()) {
-                    notes.add("\"" + pathName + "\": heading piece " + (i + 1) + " continues from the piece before it on a "
-                            + "curve through points; its start angle is close but may not be exact.");
-                }
                 pieces.add(new HeadingSpec.Piece(until, piece));
                 previous = until;
                 previousEnd = end;

@@ -17,17 +17,26 @@ import dev.frozenmilk.dairy.mercurial.continuations.Continuations;
 import dev.frozenmilk.dairy.mercurial.environments.Reference;
 import dev.frozenmilk.dairy.mercurial.ftc.Context;
 import dev.frozenmilk.dairy.mercurial.pedro.MercurialFollower;
+import dev.frozenmilk.dairy.mercurial.pedro.MercurialLocalizer;
 import dev.frozenmilk.dairy.mercurial.processes.Channel;
+import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
+import io.github.wicrobotics.jitbrain.geometry.PathGeometry;
+import io.github.wicrobotics.jitbrain.pedro.PedroPaths;
+import io.github.wicrobotics.jitbrain.runtime.DriveAdapter;
 import kotlin.time.TimeMark;
 
 /**
  * Mercurial 2 drivetrain: a state machine with an idle mode, a hold-pose mode and a follow-path mode.
- * It does not read the localizer itself; whoever creates it forwards MotionStates in with
- * {@link #sendMotionState(MotionState)} (see AutoPathMerc).
+ * It owns the localizer: every localization update is forwarded to the state machine.
+ *
+ * It is also the drive JIT Brain uses (mapping.xml names this class in its drive element): the
+ * {@link DriveAdapter} methods at the bottom are what the script commands follow, go-to, translate,
+ * rotate, hold and stop call.
  */
-public class Drivetrain extends SwitchedStateMachine {
+public class Drivetrain extends SwitchedStateMachine implements DriveAdapter {
     private final MercurialFollower follower;
+    private final MercurialLocalizer localizer;
     // latest localization update (single = only the newest value is kept)
     private final Channel<MotionState> motionStates = linkedSingleChannel();
 
@@ -36,8 +45,17 @@ public class Drivetrain extends SwitchedStateMachine {
     private final Telemetry.Item stateTelemetry;
     private final Telemetry.Item remainingTelemetry;
 
+    // The path being followed right now, or null. Used by isBusy() and progress().
+    private PathTracker active;
+    // The same path as JIT Brain describes it (null when the path did not come from a script).
+    private PathGeometry activeGeometry;
+    private double progress = 1;
+
     public Drivetrain(Context ctx) {
         follower = Constants.createMercurialFollower(ctx.hardwareMap());
+        localizer = Constants.createMercurialLocalizer(ctx.hardwareMap());
+        // every localizer update is forwarded to this state machine (replaces follower.update())
+        localizer.addHandler(EventManager.forwardTo(this, this::sendMotionState));
 
         // Mercurial doesn't auto-clear telemetry: keep the item and update its value
         stateTelemetry = ctx.telemetry().addData("Drivetrain/State", "idle");
@@ -59,21 +77,31 @@ public class Drivetrain extends SwitchedStateMachine {
     // public api
     //
 
+    /** The localizer, for setting the start pose and for reading where the robot is. */
+    public MercurialLocalizer localizer() {
+        return localizer;
+    }
+
     public void sendMotionState(MotionState motionState) {
         motionStates.send(motionState);
     }
 
     public void idle() {
+        active = null;
         switchTo(idle);
     }
 
     public void holdPose(Pose pose) {
+        active = null;
         switchTo(holdPoseMode(null, pose));
     }
 
     /** Start following and return immediately; the result (if wanted) arrives on resultChannel. */
     public void followPathAsync(Path path, boolean holdEnd, Channel<FollowResult> resultChannel) {
-        switchTo(followPathMode(null, holdEnd, new PathTracker(path), resultChannel));
+        PathTracker tracker = new PathTracker(path);
+        active = tracker;
+        activeGeometry = null;
+        switchTo(followPathMode(null, holdEnd, tracker, resultChannel));
     }
 
     /** A step for a sequence: starts following, then waits until the path finishes or is cancelled. */
@@ -120,6 +148,8 @@ public class Drivetrain extends SwitchedStateMachine {
                         TimeMark next = follower.follow(tracker, motionState, timeMark);
                         // follow() returns null once the path is complete
                         if (next == null) {
+                            // only if nothing newer has replaced this path in the meantime
+                            if (active == tracker) active = null;
                             remainingTelemetry.setValue("-");
                             if (resultChannel != null) resultChannel.sendIfEmpty(FollowResult.Ok);
                             return holdEnd ? holdPoseMode(null, tracker.endPose()) : idle;
@@ -135,5 +165,49 @@ public class Drivetrain extends SwitchedStateMachine {
                     tracker.release();
                 }
         );
+    }
+
+    //
+    // JIT Brain (DriveAdapter). Scripts use inches and degrees; Pedro uses inches and radians.
+    //
+
+    @Override
+    public void setStartPose(io.github.wicrobotics.jitbrain.geometry.Pose pose) {
+        localizer.setPose(PedroPaths.toPedro(pose));
+    }
+
+    @Override
+    public io.github.wicrobotics.jitbrain.geometry.Pose pose() {
+        return PedroPaths.fromPedro(localizer.pose());
+    }
+
+    @Override
+    public void follow(PathGeometry path, boolean holdEnd) {
+        followPathAsync(PedroPaths.path(path), holdEnd, null);
+        activeGeometry = path;
+        progress = 0;
+    }
+
+    @Override
+    public boolean isBusy() {
+        return active != null;
+    }
+
+    @Override
+    public double progress() {
+        if (active == null || activeGeometry == null) return 1;
+        // the nearest point of the path to the robot; never goes backwards
+        progress = activeGeometry.progressNear(pose().point(), progress);
+        return progress;
+    }
+
+    @Override
+    public void hold(io.github.wicrobotics.jitbrain.geometry.Pose pose) {
+        holdPose(PedroPaths.toPedro(pose));
+    }
+
+    @Override
+    public void stop() {
+        idle();
     }
 }

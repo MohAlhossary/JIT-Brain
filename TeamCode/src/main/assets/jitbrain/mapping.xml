@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  JIT Brain mapping file: says which Java method each script command runs.
+  The scripts (*.yaml) next to this file use the commands defined here.
+  Reference: jitbrain/LANGUAGE.md, "The mapping file".
+
+  This copy comes with the app. The robot reads the copy in /sdcard/FIRST/jitbrain.
+-->
+<jitbrain version="1">
+
+  <!-- Devices. A class is created once per run; it may ask for the Mercurial Context,
+       the HardwareMap or the Telemetry in its constructor. -->
+  <drive class="org.firstinspires.ftc.teamcode.WIC.Drivetrain"/>
+  <device id="flywheel" class="org.firstinspires.ftc.teamcode.WIC.Flywheel"/>
+  <servo id="rgb" config="rgbIndicator"/>
+
+  <!-- Commands. Each <param> is one value the script gives, in the order the method takes them. -->
+  <command name="flywheel" device="flywheel" method="spin">
+    <param name="power" type="double" min="-1" max="1"/>
+  </command>
+  <command name="flywheel-off" device="flywheel" method="idle"/>
+
+  <!-- goBILDA RGB Indicator Light: the servo position chooses the colour. -->
+  <command name="light" device="rgb" method="setPosition">
+    <param name="color" type="double" min="0" max="1">
+      <value name="off" is="0.0"/>
+      <value name="red" is="0.277"/>
+      <value name="orange" is="0.333"/>
+      <value name="yellow" is="0.388"/>
+      <value name="sage" is="0.444"/>
+      <value name="green" is="0.5"/>
+      <value name="azure" is="0.555"/>
+      <value name="blue" is="0.611"/>
+      <value name="indigo" is="0.666"/>
+      <value name="violet" is="0.722"/>
+      <value name="white" is="1.0"/>
+    </param>
+  </command>
+
+</jitbrain>

@@ -35,4 +35,6 @@ dependencies {
     implementation "com.bylazar:fullpanels:1.0.20"
     // Mercurial 2 (brings in Mercurial, Sloth and Util; does NOT use Dairy Core)
     implementation "dev.frozenmilk.dairy:MercurialFTC:2.0.1-beta1"
+    // JIT Brain: autonomous from a script (assets/jitbrain); see jitbrain/README.md
+    implementation project(':jitbrain-mercurial')
 }

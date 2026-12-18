@@ -11,12 +11,10 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC.RegisterableProgram;
 import dev.frozenmilk.dairy.mercurial.pedro.MercurialLocalizer;
-import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 import dev.frozenmilk.dairy.mercurial.processes.EventManager.EventHandled;
 
 /**
@@ -44,12 +42,10 @@ public class AutoPathMerc {
 
     public static final RegisterableProgram autoPathMerc = MercurialFTC.autonomous(ctx -> {
         // ---- init: build the robot ----
-        MercurialLocalizer localizer = Constants.createMercurialLocalizer(ctx.hardwareMap());
-        localizer.setPose(start);
-
+        // the drivetrain owns the localizer and forwards every update to itself
         Drivetrain drivetrain = new Drivetrain(ctx);
-        // every localizer update is forwarded to the drivetrain (replaces follower.update())
-        localizer.addHandler(EventManager.forwardTo(drivetrain, drivetrain::sendMotionState));
+        MercurialLocalizer localizer = drivetrain.localizer();
+        localizer.setPose(start);
 
         Servo rgbIndicator = ctx.hardwareMap().get(Servo.class, "rgbIndicator");
         Flywheel flywheel = new Flywheel(ctx);

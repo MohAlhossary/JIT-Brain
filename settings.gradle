@@ -12,3 +12,7 @@ include ':TeamCode'
 // JIT Brain: run an autonomous from a script and an XML file (see jitbrain/README.md)
 include ':jitbrain-core'
 project(':jitbrain-core').projectDir = file('jitbrain/core')
+include ':jitbrain-pedro'
+project(':jitbrain-pedro').projectDir = file('jitbrain/pedro')
+include ':jitbrain-mercurial'
+project(':jitbrain-mercurial').projectDir = file('jitbrain/mercurial')

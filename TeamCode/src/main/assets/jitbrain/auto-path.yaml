@@ -1,0 +1,18 @@
+# A JIT Brain autonomous. The language is described in LANGUAGE.md.
+jitbrain: 1
+auto: AutoPath Script
+start: {x: 56, y: 8, heading: 90}
+
+# ---- paths: written by the converter from auto-path.pp.json [drawing eceab69f]. Converting again replaces "start" and "paths" only. ----
+paths:
+  path-1:
+    from: {x: 56, y: 8}
+    to: {x: 61.9295, y: 111.4667}
+    curve: [[50.4479, 59.6892], [104.312, 11.7089], [126.6403, 7.4234], [118.9658, 118.6532], [110.5462, 110.7762]]
+    heading: {linear: [90, 90]}
+
+# ---- steps: yours to edit. Converting the drawing again never changes them. ----
+steps:
+  - follow: path-1              # the same routine as the hand-written AutoPathMerc
+  - light: blue
+  - flywheel: 1                 # full power; it keeps spinning until "flywheel-off" or STOP

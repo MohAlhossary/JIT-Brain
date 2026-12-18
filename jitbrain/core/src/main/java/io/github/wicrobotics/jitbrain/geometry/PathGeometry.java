@@ -91,20 +91,17 @@ public final class PathGeometry {
     /** One rule for the whole path, or null when each line or curve has its own. */
     private final HeadingSpec wholeHeading;
     private final double length;
-    private final boolean approximate;
     private static final int NEAR_SAMPLES = 400;
     private Point[] nearSamples;
 
     private PathGeometry(PathSpec spec, Point start) {
         this.spec = spec;
         this.start = start;
-        boolean[] approx = new boolean[1];
         this.wholeHeading = spec.heading;
-        addPieces(spec, start, approx);
+        addPieces(spec, start);
         double total = 0;
         for (Piece p : pieces) total += p.length;
         this.length = total;
-        this.approximate = approx[0];
     }
 
     /**
@@ -114,10 +111,10 @@ public final class PathGeometry {
         return new PathGeometry(spec, spec.from != null ? spec.from : robot);
     }
 
-    private Point addPieces(PathSpec path, Point from, boolean[] approx) {
+    private Point addPieces(PathSpec path, Point from) {
         if (path.isCompound()) {
             Point at = from;
-            for (PathSpec segment : path.segments) at = addPieces(segment, at, approx);
+            for (PathSpec segment : path.segments) at = addPieces(segment, at);
             return at;
         }
         int segment = segmentHeadings.size();
@@ -125,31 +122,59 @@ public final class PathGeometry {
         List<Point> polygon = new ArrayList<>();
         polygon.add(from);
         if (!path.through.isEmpty()) {
-            // A smooth curve through the given points (Catmull-Rom, as Bezier pieces). A path library
-            // may shape its own through-curve slightly differently, hence "approximate".
-            approx[0] = true;
             List<Point> knots = new ArrayList<>();
             knots.add(from);
             knots.addAll(path.through);
             knots.add(path.to);
-            for (int i = 0; i + 1 < knots.size(); i++) {
-                Point p0 = knots.get(Math.max(0, i - 1));
-                Point p1 = knots.get(i);
-                Point p2 = knots.get(i + 1);
-                Point p3 = knots.get(Math.min(knots.size() - 1, i + 2));
-                List<Point> cubic = new ArrayList<>();
-                cubic.add(p1);
-                cubic.add(new Point(p1.x + (p2.x - p0.x) / 6.0, p1.y + (p2.y - p0.y) / 6.0));
-                cubic.add(new Point(p2.x - (p3.x - p1.x) / 6.0, p2.y - (p3.y - p1.y) / 6.0));
-                cubic.add(p2);
-                pieces.add(new Piece(cubic, segment));
-            }
+            pieces.add(new Piece(through(knots), segment));
             return path.to;
         }
         polygon.addAll(path.curve);
         polygon.add(path.to);
         pieces.add(new Piece(polygon, segment));
         return path.to;
+    }
+
+    /**
+     * The control points of the one Bezier curve that passes through all the given points, reaching
+     * them at evenly spaced curve parameters. This is how Pedro Pathing shapes a curve "through"
+     * points, so a path drawn that way in the Visualizer is the same path here.
+     */
+    static List<Point> through(List<Point> points) {
+        int n = points.size();
+        // Row i says: the curve at parameter i / (n - 1) equals point i. Columns are the Bernstein weights.
+        double[][] a = new double[n][n + 2];
+        for (int i = 0; i < n; i++) {
+            double t = (double) i / (n - 1);
+            double binomial = 1;
+            for (int j = 0; j < n; j++) {
+                a[i][j] = binomial * Math.pow(t, j) * Math.pow(1 - t, n - 1 - j);
+                binomial = binomial * (n - 1 - j) / (j + 1);
+            }
+            a[i][n] = points.get(i).x;
+            a[i][n + 1] = points.get(i).y;
+        }
+        // Gauss-Jordan elimination with pivoting.
+        for (int column = 0; column < n; column++) {
+            int pivot = column;
+            for (int row = column + 1; row < n; row++) {
+                if (Math.abs(a[row][column]) > Math.abs(a[pivot][column])) pivot = row;
+            }
+            double[] swap = a[column];
+            a[column] = a[pivot];
+            a[pivot] = swap;
+            for (int row = 0; row < n; row++) {
+                if (row == column) continue;
+                double factor = a[row][column] / a[column][column];
+                for (int k = column; k < n + 2; k++) a[row][k] -= factor * a[column][k];
+            }
+        }
+        List<Point> control = new ArrayList<>();
+        for (int i = 0; i < n; i++) control.add(new Point(a[i][n] / a[i][i], a[i][n + 1] / a[i][i]));
+        // The ends are exact by definition; keep them free of rounding.
+        control.set(0, points.get(0));
+        control.set(n - 1, points.get(n - 1));
+        return control;
     }
 
     public PathSpec spec() {
@@ -167,11 +192,6 @@ public final class PathGeometry {
     /** Total distance, in inches. */
     public double length() {
         return length;
-    }
-
-    /** True when the path uses through-points, whose exact shape depends on the path library. */
-    public boolean isApproximate() {
-        return approximate;
     }
 
     /**
