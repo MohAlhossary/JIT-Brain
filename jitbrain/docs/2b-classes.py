@@ -2,7 +2,9 @@
 
 One description of classes and arrows gives five figures: every package together, and one per
 scenario (the core with mercurial, ftc, pedro or TeamCode). A core class is left out of a scenario
-it has nothing to do with. The SVG and PNG of each scenario are cut out of the picture of the
+it has nothing to do with. A class stays directly in the core only when at least two scenarios
+use it; the others sit in sub-packages (geometry and routine are real Java packages, loop and
+standalone are groupings made for these figures: their classes live in the runtime package). The SVG and PNG of each scenario are cut out of the picture of the
 collective figure, so that every class stays where it is in the collective figure.
 
 Usage: python 2b-classes.py <output folder> [pedro-first|teamcode-first]
@@ -27,12 +29,16 @@ P = {
   ('Clock', ['<<interface>>', '+seconds()'], 'core', ALL),
   ('DriveAdapter', ['<<interface>>', '+follow(pathGeometry, holdEnd)', '+hold(pose)', '+stop()', '+pose()', '+progress()'], 'core', ALL),
   ('DeviceRegistry', [], 'core', ('mercurial', 'ftc', 'teamcode')),
-  ('PathGeometry', ['+pointAt(progress)', '+headingAt(progress)', '+progressNear(point)'], 'core', ('pedro',)),
-  ('Routine', ['+follow(path)', '+command(name, mechanism)', '+build(drive, clock) PlanRun'], 'core', ('teamcode',)),
+  ('Periodic', ['<<interface>>', '+update()'], 'core', ('ftc', 'pedro')),
  ],
  'core.loop': [
   ('LoopBackend', [], 'core', ('ftc',)),
-  ('Periodic', ['<<interface>>', '+update()'], 'core', ('ftc', 'pedro')),
+ ],
+ 'core.geometry': [
+  ('PathGeometry', ['+pointAt(progress)', '+headingAt(progress)', '+progressNear(point)'], 'core', ('pedro',)),
+ ],
+ 'core.routine': [
+  ('Routine', ['+follow(path)', '+command(name, mechanism)', '+build(drive, clock) PlanRun'], 'core', ('teamcode',)),
  ],
  'core.standalone': [
   ('BuiltInFollower', ['not written yet'], 'later', ()),
@@ -67,8 +73,8 @@ STYLE = '''  classDef core fill:#eeeeee,stroke:#666666,color:#111111
   classDef team fill:#dff3e2,stroke:#2e8b45,color:#111111
   classDef later fill:#fde4ec,stroke:#c2457a,color:#111111,stroke-dasharray:6 4
 '''
-ORDER = {'pedro-first': ['mercurial', 'ftc', 'core', 'core.loop', 'core.standalone', 'pedro', 'TeamCode'],
-         'teamcode-first': ['mercurial', 'ftc', 'core', 'core.loop', 'core.standalone', 'TeamCode', 'pedro']}
+ORDER = {'pedro-first': ['mercurial', 'ftc', 'core', 'core.loop', 'core.geometry', 'core.routine', 'core.standalone', 'pedro', 'TeamCode'],
+         'teamcode-first': ['mercurial', 'ftc', 'core', 'core.loop', 'core.geometry', 'core.routine', 'core.standalone', 'TeamCode', 'pedro']}
 
 def classes(view):
     """package -> the classes a view shows; view None is the collective figure."""

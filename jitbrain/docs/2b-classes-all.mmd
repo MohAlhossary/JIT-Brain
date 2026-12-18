@@ -44,23 +44,27 @@ classDiagram
     }
     class DeviceRegistry:::core {
     }
-    class PathGeometry:::core {
-      +pointAt(progress)
-      +headingAt(progress)
-      +progressNear(point)
-    }
-    class Routine:::core {
-      +follow(path)
-      +command(name, mechanism)
-      +build(drive, clock) PlanRun
+    class Periodic:::core {
+      <<interface>>
+      +update()
     }
   }
   namespace core.loop {
     class LoopBackend:::core {
     }
-    class Periodic:::core {
-      <<interface>>
-      +update()
+  }
+  namespace core.geometry {
+    class PathGeometry:::core {
+      +pointAt(progress)
+      +headingAt(progress)
+      +progressNear(point)
+    }
+  }
+  namespace core.routine {
+    class Routine:::core {
+      +follow(path)
+      +command(name, mechanism)
+      +build(drive, clock) PlanRun
     }
   }
   namespace core.standalone {

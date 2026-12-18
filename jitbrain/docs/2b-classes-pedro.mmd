@@ -19,16 +19,16 @@ classDiagram
       +pose()
       +progress()
     }
+    class Periodic:::core {
+      <<interface>>
+      +update()
+    }
+  }
+  namespace core.geometry {
     class PathGeometry:::core {
       +pointAt(progress)
       +headingAt(progress)
       +progressNear(point)
-    }
-  }
-  namespace core.loop {
-    class Periodic:::core {
-      <<interface>>
-      +update()
     }
   }
   namespace pedro {
