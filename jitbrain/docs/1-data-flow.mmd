@@ -3,39 +3,43 @@ flowchart TB
   TEAM["Team member"]
   DS["Driver Station"]
   MERC["MercurialFTC"]
+  LOOP["Plain FTC OpMode"]
   PEDRO["Pedro Pathing"]
+  MECH["Robot mechanisms"]
   HW["Motors and localizer"]
 
   P1(["1. Convert"])
   P2(["2. Read and check"])
-  P3(["3. Build fibers"])
+  P3(["3. Run the plan<br/>one engine, moved on every loop"])
   P4(["4. Emit source"])
 
   YAML[("script.yaml")]
   XML[("mapping.xml")]
-  MSRC[("Static Mercurial .java / .kt")]
-  PSRC[("Static Pedro .java / .kt")]
+  SRC[("Static .java / .kt<br/>for Mercurial or a plain OpMode")]
 
-  VIZ ==>|"path.pp.json"| P1
+  VIZ ==>|"drawing.pp.json"| P1
   P1 ==>|"paths"| YAML
   TEAM -->|"edits steps"| YAML
   TEAM -->|"edits commands"| XML
   YAML ==>|"script"| P2
   XML -->|"mapping"| P2
-  P2 -->|"errors with line numbers"| DS
+  P2 -->|"mistakes with line numbers"| DS
   P2 ==>|"Plan"| P3
-  P2 ==>|"Plan"| P4
-  P3 ==>|"continuations"| MERC
-  MERC ==>|"follow, hold"| PEDRO
+  P2 -->|"Plan"| P4
+  P4 --> SRC
+  MERC ==>|"every scheduler poll"| P3
+  LOOP -->|"every loop, without Mercurial"| P3
+  P3 ==>|"follow, hold, stop"| PEDRO
+  P3 ==>|"commands from mapping.xml"| MECH
+  MECH -->|"done, conditions"| P3
+  PEDRO -->|"pose, progress"| P3
   PEDRO ==>|"motor power"| HW
   HW -->|"pose"| PEDRO
-  P4 ==> MSRC
-  P4 -.->|"later"| PSRC
-  P3 -.->|"later: without Mercurial"| PEDRO
+  P3 -->|"step status"| DS
 
   classDef ext fill:#eef4ff,stroke:#5b7fd1,color:#16233f
   classDef proc fill:#e3f5e6,stroke:#2e8b45,color:#10331a
   classDef store fill:#fff6dd,stroke:#b98a1b,color:#3d2d05
-  class VIZ,TEAM,DS,MERC,PEDRO,HW ext
+  class VIZ,TEAM,DS,MERC,LOOP,PEDRO,MECH,HW ext
   class P1,P2,P3,P4 proc
-  class YAML,XML,MSRC,PSRC store
+  class YAML,XML,SRC store

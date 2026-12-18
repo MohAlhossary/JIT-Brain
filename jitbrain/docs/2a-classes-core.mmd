@@ -1,87 +1,163 @@
 classDiagram
   direction TB
-  class VisualizerConverter {
-    +convert(json) Script
-    +merge(old, json) Script
+  namespace core.cli {
+    class Main:::tool {
+      convert, check, emit, schema
+    }
   }
-  class Script {
-    +paths
-    +steps
+  namespace core.files {
+    class ScriptFolder:::tool {
+      +install(shipped)
+      +convertDrawings()
+      +scripts()
+      +load(script)
+    }
   }
-  class ScriptReader {
-    +read(script, mapping) Plan
+  namespace core.lang {
+    class ScriptReader:::read {
+      +read(script, mapping) Plan
+    }
+    class Language:::read {
+      the fixed words
+    }
+    class SchemaWriter:::read {
+      +write(mapping) schema
+    }
   }
-  class ScriptError {
-    +file
-    +line
-    +hint
+  namespace core.convert {
+    class VisualizerConverter:::read {
+      +convert(drawing) script
+      +merge(script, drawing)
+    }
   }
-  class MappingReader {
-    +read(xml) Mapping
+  namespace core.yaml {
+    class YamlParser:::plumb
+    class YNode:::plumb {
+      a value and its line
+    }
   }
-  class Plan {
-    +name
-    +start
+  namespace core.util {
+    class Problems:::plumb
+    class Problem:::plumb {
+      +file
+      +line
+      +hint
+    }
+    class ScriptError:::plumb
+    class Names:::plumb {
+      did you mean
+    }
   }
-  class PathSpec {
-    +points
-    +heading
+  namespace core.json {
+    class Json:::plumb
+    class JsonWriter:::plumb
   }
-  class Step {
-    +id
-    +command
-    +args
-    +waitAtMost
-    +runAtMost
+  namespace core.mapping {
+    class MappingReader:::read {
+      +read(xml) Mapping
+    }
+    class Mapping:::data
+    class DeviceDef:::data {
+      +needs
+    }
+    class CommandDef:::data
+    class ParamDef:::data
+    class ConditionDef:::data
   }
-  class Constraint {
-    <<abstract>>
+  namespace core.plan {
+    class Plan:::data {
+      +name
+      +start
+    }
+    class PathSpec:::data {
+      +points
+    }
+    class HeadingSpec:::data {
+      tangent, constant, linear ...
+    }
+    class Step:::data {
+      +id
+      +command
+      +args
+      +waitAtMost, ifLate
+      +runAtMost
+    }
+    class Constraint:::data {
+      <<abstract>>
+      After, With, AtTime,
+      AtLocation, When
+    }
   }
-  class After {
-    +step
-    +delay
+  namespace core.geometry {
+    class PathGeometry:::data {
+      +pointAt(progress)
+    }
+    class Point:::data
+    class Pose:::data
   }
-  class With {
-    +step
-    +delay
+  namespace core.emit {
+    class Emitter:::out {
+      <<interface>>
+      +emit(plan, mapping) source
+    }
+    class SourceEmitter:::out {
+      Java or Kotlin
+      Mercurial or plain OpMode
+    }
+    class MercurialJavaEmitter:::out
+    class MercurialKotlinEmitter:::out
+    class PedroJavaEmitter:::out
+    class PedroKotlinEmitter:::out
   }
-  class AtLocation
-  class AtTime
-  class When
-  class Mapping
-  class DeviceDef
-  class CommandDef
-  class ParamDef
-  class ConditionDef
-  class Emitter {
-    <<interface>>
-    +emit(plan, mapping) String
+  namespace core.routine {
+    class Routine:::out {
+      the language as Java methods
+    }
   }
-  class MercurialJavaEmitter
-  class MercurialKotlinEmitter
-  class PedroJavaEmitter
-  class PedroKotlinEmitter
 
-  VisualizerConverter ..> Script : writes
-  ScriptReader ..> Script : reads
+  Main ..> VisualizerConverter
+  Main ..> ScriptReader
+  Main ..> SchemaWriter
+  Main ..> Emitter
+  ScriptFolder ..> VisualizerConverter : converts drawings
+  ScriptFolder ..> ScriptReader : loads a script
+  ScriptFolder ..> MappingReader
+  VisualizerConverter ..> Json : reads the drawing
+  ScriptReader ..> YamlParser : parses with
+  YamlParser ..> YNode
+  ScriptReader ..> Language
+  SchemaWriter ..> Language
+  SchemaWriter ..> JsonWriter
+  ScriptReader ..> Problems : reports to
+  MappingReader ..> Problems : reports to
+  Problems *-- Problem
+  Problems ..> ScriptError : throws
   ScriptReader ..> Mapping : checks against
   ScriptReader ..> Plan : creates
-  ScriptReader ..> ScriptError : throws
   MappingReader ..> Mapping : creates
-  Plan *-- "*" PathSpec
-  Plan *-- "*" Step
-  Step *-- "*" Constraint
-  Constraint <|-- After
-  Constraint <|-- With
-  Constraint <|-- AtLocation
-  Constraint <|-- AtTime
-  Constraint <|-- When
-  Mapping *-- "*" DeviceDef
-  Mapping *-- "*" CommandDef
-  Mapping *-- "*" ConditionDef
-  CommandDef *-- "*" ParamDef
-  Emitter ..> Plan : prints
-  Emitter <|.. MercurialJavaEmitter
-  Emitter <|.. MercurialKotlinEmitter
-  Emitter <|.. PedroJavaEmitter
-  Emitter <|.. PedroKotlinEmitter
+  Plan *-- PathSpec
+  Plan *-- Step
+  Plan --> Pose : start
+  Step *-- Constraint
+  PathSpec *-- HeadingSpec
+  PathSpec *-- Point
+  Pose *-- Point
+  PathGeometry ..> PathSpec : built from
+  Mapping *-- DeviceDef
+  Mapping *-- CommandDef
+  Mapping *-- ConditionDef
+  CommandDef *-- ParamDef
+  Emitter <|.. SourceEmitter
+  SourceEmitter <|-- MercurialJavaEmitter
+  SourceEmitter <|-- MercurialKotlinEmitter
+  SourceEmitter <|-- PedroJavaEmitter
+  SourceEmitter <|-- PedroKotlinEmitter
+  SourceEmitter ..> Plan : prints
+  SourceEmitter ..> Routine : writes code that uses
+  Routine ..> Plan : builds
+
+  classDef tool fill:#e8eefc,stroke:#3f6fcf,color:#111111
+  classDef read fill:#e3f5e6,stroke:#2e8b45,color:#111111
+  classDef data fill:#fff6dd,stroke:#b98a1b,color:#111111
+  classDef out fill:#ebe1fb,stroke:#7a4fc2,color:#111111
+  classDef plumb fill:#eeeeee,stroke:#666666,color:#111111
