@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.wicrobotics.jitbrain.convert.VisualizerConverter;
 import io.github.wicrobotics.jitbrain.lang.SchemaWriter;
 import io.github.wicrobotics.jitbrain.lang.ScriptReader;
 import io.github.wicrobotics.jitbrain.mapping.Mapping;
@@ -19,6 +20,9 @@ import io.github.wicrobotics.jitbrain.util.ScriptError;
  * The JIT Brain command line, for use on a computer (the robot needs none of this).
  *
  * <pre>
+ *   convert drawing.pp.json [-o script.yaml] [--name "Blue Near"]
+ *                                            make a script from a Visualizer drawing, or update
+ *                                            the paths of an existing script (steps are kept)
  *   check  script.yaml [mapping.xml]         check a script and list every mistake
  *   schema [mapping.xml] [-o file]           write the JSON Schema that editors use
  * </pre>
@@ -34,13 +38,18 @@ public final class Main {
     public static int run(String[] args) {
         List<String> plain = new ArrayList<>();
         String out = null;
+        String name = null;
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("-o") && i + 1 < args.length) out = args[++i];
+            else if (args[i].equals("--name") && i + 1 < args.length) name = args[++i];
             else plain.add(args[i]);
         }
         if (plain.isEmpty()) return usage();
         try {
             switch (plain.get(0)) {
+                case "convert":
+                    if (plain.size() != 2) return usage();
+                    return convert(plain.get(1), out, name);
                 case "check":
                     if (plain.size() < 2 || plain.size() > 3) return usage();
                     return check(plain.get(1), plain.size() == 3 ? plain.get(2) : null);
@@ -54,10 +63,40 @@ public final class Main {
         } catch (ScriptError e) {
             System.err.println(e.getMessage());
             return 1;
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            return 1;
         } catch (IOException e) {
             System.err.println("Could not read or write a file: " + e.getMessage());
             return 1;
         }
+    }
+
+    private static int convert(String drawing, String out, String name) throws IOException {
+        File source = new File(drawing);
+        if (out == null) {
+            String base = source.getName().replaceAll("(?i)(\\.pp)?(\\.json)?$", "");
+            out = new File(source.getAbsoluteFile().getParentFile(), base + ".yaml").getPath();
+        }
+        File target = new File(out);
+        VisualizerConverter.Result result;
+        if (target.exists()) {
+            result = VisualizerConverter.merge(read(out), read(drawing), source.getName());
+            if (!result.changed) {
+                System.out.println("The drawing has not changed since " + target.getName() + " was last converted. Nothing to do.");
+                return 0;
+            }
+            write(out, result.yaml);
+            System.out.println("Updated \"start\" and \"paths\"; everything else in the script is untouched.");
+        } else {
+            result = VisualizerConverter.convert(read(drawing), source.getName(), name);
+            write(out, result.yaml);
+        }
+        for (String note : result.notes) System.out.println("note: " + note);
+        // Reading the result back catches, for example, a step that follows a path the drawing no longer has.
+        Plan plan = ScriptReader.read(result.yaml, target.getName(), null);
+        for (Problem warning : plan.warnings) System.out.println(warning);
+        return 0;
     }
 
     private static int check(String script, String mappingFile) throws IOException {
@@ -89,6 +128,9 @@ public final class Main {
 
     private static int usage() {
         System.err.println("JIT Brain command line\n"
+                + "  convert <drawing.pp.json> [-o script.yaml] [--name \"Blue Near\"]\n"
+                + "                                         make a script from a Visualizer drawing, or update\n"
+                + "                                         the paths of an existing script (steps are kept)\n"
                 + "  check  <script.yaml> [mapping.xml]     check a script and list every mistake\n"
                 + "  schema [mapping.xml] [-o file]         write the JSON Schema that editors use");
         return 2;
