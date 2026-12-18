@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  actor Driver as Driver Station
+  participant Reg as JitBrain
+  participant Reader as ScriptReader
+  participant Back as MercurialBackend
+  participant Run as PlanRun (the engine)
+  participant Drive as Mechanisms and Pedro
+
+  Note over Driver,Drive: App starts
+  Note over Reg: copy default files, convert drawings,<br/>list *.yaml files
+  Reg-->>Driver: register "Blue Near"
+
+  Note over Driver,Drive: INIT pressed
+  Driver->>Reg: init "Blue Near"
+  Reg->>Reader: read script.yaml and mapping.xml
+  alt a file has a mistake
+    Reader-->>Driver: show file, line and hint. The robot does not move
+  else both files are valid
+    Reader-->>Reg: Plan
+    Reg->>Back: run(plan, mapping)
+    Back->>Drive: create the devices, set start pose
+    Back->>Run: create, inside one Mercurial process
+  end
+
+  Note over Driver,Drive: PLAY pressed
+  Driver->>Run: begin
+  loop every scheduler poll, until STOP
+    Note over Run: tick: check the constraints of each waiting step,<br/>the limits of each running step
+    Run->>Drive: start the steps that are ready, cancel those out of time
+    Drive-->>Run: pose, progress, done
+  end
+  Run-->>Driver: steps done, skipped, failed
+  Back-->>Driver: auto finished, or hand over to TeleOp ("then:")

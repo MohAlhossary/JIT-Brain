@@ -1,0 +1,87 @@
+classDiagram
+  direction TB
+  class VisualizerConverter {
+    +convert(json) Script
+    +merge(old, json) Script
+  }
+  class Script {
+    +paths
+    +steps
+  }
+  class ScriptReader {
+    +read(script, mapping) Plan
+  }
+  class ScriptError {
+    +file
+    +line
+    +hint
+  }
+  class MappingReader {
+    +read(xml) Mapping
+  }
+  class Plan {
+    +name
+    +start
+  }
+  class PathSpec {
+    +points
+    +heading
+  }
+  class Step {
+    +id
+    +command
+    +args
+    +waitAtMost
+    +runAtMost
+  }
+  class Constraint {
+    <<abstract>>
+  }
+  class After {
+    +step
+    +delay
+  }
+  class With {
+    +step
+    +delay
+  }
+  class AtLocation
+  class AtTime
+  class When
+  class Mapping
+  class DeviceDef
+  class CommandDef
+  class ParamDef
+  class ConditionDef
+  class Emitter {
+    <<interface>>
+    +emit(plan, mapping) String
+  }
+  class MercurialJavaEmitter
+  class MercurialKotlinEmitter
+  class PedroJavaEmitter
+  class PedroKotlinEmitter
+
+  VisualizerConverter ..> Script : writes
+  ScriptReader ..> Script : reads
+  ScriptReader ..> Mapping : checks against
+  ScriptReader ..> Plan : creates
+  ScriptReader ..> ScriptError : throws
+  MappingReader ..> Mapping : creates
+  Plan *-- "*" PathSpec
+  Plan *-- "*" Step
+  Step *-- "*" Constraint
+  Constraint <|-- After
+  Constraint <|-- With
+  Constraint <|-- AtLocation
+  Constraint <|-- AtTime
+  Constraint <|-- When
+  Mapping *-- "*" DeviceDef
+  Mapping *-- "*" CommandDef
+  Mapping *-- "*" ConditionDef
+  CommandDef *-- "*" ParamDef
+  Emitter ..> Plan : prints
+  Emitter <|.. MercurialJavaEmitter
+  Emitter <|.. MercurialKotlinEmitter
+  Emitter <|.. PedroJavaEmitter
+  Emitter <|.. PedroKotlinEmitter

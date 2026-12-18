@@ -1,0 +1,20 @@
+flowchart LR
+  DS["Driver Station"]
+  S(["PlanRun<br/>ticked on every loop"])
+  D["Drivetrain"]
+  F["Shooter"]
+  L["RGB servo"]
+  X["Midbrain"]
+
+  DS -->|"1: PLAY"| S
+  S -->|"2: follow path-1<br/>9: go-to, at-time 20 s"| D
+  D -.->|"4: progress is 0.8<br/>6: path finished"| S
+  S -->|"3: spinTo 2500<br/>0.5 s after 2 starts"| F
+  F -.->|"7: atSpeed is true"| S
+  S -->|"5: light blue, after 4"| L
+  S -->|"8: shoot-pollen x2, after 6 and 7<br/>run-at-most 3 s"| X
+
+  classDef ext fill:#eef4ff,stroke:#5b7fd1,color:#16233f
+  classDef proc fill:#e3f5e6,stroke:#2e8b45,color:#10331a
+  class DS,D,F,L,X ext
+  class S proc
