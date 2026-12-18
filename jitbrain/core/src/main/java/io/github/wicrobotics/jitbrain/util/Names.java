@@ -8,17 +8,23 @@ public final class Names {
 
     /** The candidate closest to {@code wanted}, or null when nothing is close enough to be a likely typo. */
     public static String closest(String wanted, Collection<String> candidates) {
+        // Scores are doubled edit distances, so that a match on one word of a candidate ("shot" against
+        // the "shoot" of "shoot-pollen") can rank just behind an equally close match on a whole name.
         String best = null;
-        int bestDistance = Integer.MAX_VALUE;
+        int bestScore = Integer.MAX_VALUE;
+        String w = wanted.toLowerCase();
         for (String candidate : candidates) {
-            int d = distance(wanted.toLowerCase(), candidate.toLowerCase());
-            if (d < bestDistance) {
-                bestDistance = d;
+            String c = candidate.toLowerCase();
+            int score = 2 * distance(w, c);
+            for (String word : c.split("-")) score = Math.min(score, 2 * distance(w, word) + 1);
+            if (c.length() > w.length()) score = Math.min(score, 2 * distance(w, c.substring(0, w.length())) + 1);
+            if (score < bestScore) {
+                bestScore = score;
                 best = candidate;
             }
         }
         int allowed = Math.max(2, wanted.length() / 3);
-        return bestDistance <= allowed ? best : null;
+        return bestScore <= 2 * allowed + 1 ? best : null;
     }
 
     /** {@code Did you mean "x"?} or null. */

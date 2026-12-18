@@ -1190,12 +1190,21 @@ public final class ScriptReader {
     /** Refuses two commands for the same device that are certain to start at the same moment. */
     private void checkSameMoment() {
         // A step "starts exactly with" another when its only rule is start-with (no delay) that step.
+        // The rule "not before the block I am in" adds nothing when that other step is in the same block.
         Map<Step, Step> startsWith = new IdentityHashMap<>();
         for (Step s : plan.steps) {
-            if (s.constraints.size() == 1 && s.constraints.get(0) instanceof Constraint.With
-                    && ((Constraint.With) s.constraints.get(0)).delay == 0) {
-                startsWith.put(s, ((Constraint.With) s.constraints.get(0)).step);
+            Step only = null;
+            boolean exact = !s.constraints.isEmpty();
+            for (Constraint c : s.constraints) {
+                if (!(c instanceof Constraint.With) || ((Constraint.With) c).delay != 0) {
+                    exact = false;
+                    break;
+                }
+                Step target = ((Constraint.With) c).step;
+                if (only == null || isInside(target, only)) only = target;
+                else if (!isInside(only, target)) exact = false;
             }
+            if (exact && only != null) startsWith.put(s, only);
         }
         Map<Step, List<Step>> groups = new IdentityHashMap<>();
         for (Step s : plan.steps) {
@@ -1215,6 +1224,12 @@ public final class ScriptReader {
             }
             group.add(s);
         }
+    }
+
+    /** True when {@code step} is {@code block} or is somewhere inside it. */
+    private static boolean isInside(Step step, Step block) {
+        for (Step s = step; s != null; s = s.parent) if (s == block) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ small helpers
