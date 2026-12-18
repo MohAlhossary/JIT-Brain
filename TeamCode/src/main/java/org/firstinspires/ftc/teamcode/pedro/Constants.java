@@ -17,6 +17,9 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
+import dev.frozenmilk.dairy.mercurial.pedro.MercurialFollower;
+import dev.frozenmilk.dairy.mercurial.pedro.MercurialLocalizer;
+
 public class Constants {
     public static Follower create(HardwareMap h) {
          return new Follower(
@@ -24,6 +27,18 @@ public class Constants {
                  new Mecanum(h, drivetrainConfig),
                  new Foresight(foresightConfig));
 //        return null;
+    }
+
+    // Mercurial 2 splits the Pedro Follower into a follower (drivetrain + algorithm)
+    // and a separate localizer that publishes MotionState events. Same tuned configs as above.
+    public static MercurialFollower createMercurialFollower(HardwareMap h) {
+        return new MercurialFollower(
+                new Mecanum(h, drivetrainConfig),
+                new Foresight(foresightConfig));
+    }
+
+    public static MercurialLocalizer createMercurialLocalizer(HardwareMap h) {
+        return new MercurialLocalizer(new PinpointLocalizer(h, localizerConfig));
     }
 
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {

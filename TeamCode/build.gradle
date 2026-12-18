@@ -24,7 +24,15 @@ android {
     }
 }
 
+repositories {
+    maven {
+        url "https://repo.dairy.foundation/releases"
+    }
+}
+
 dependencies {
     implementation project(':FtcRobotController')
     implementation "com.bylazar:fullpanels:1.0.20"
+    // Mercurial 2 (brings in Mercurial, Sloth and Util; does NOT use Dairy Core)
+    implementation "dev.frozenmilk.dairy:MercurialFTC:2.0.1-beta1"
 }
