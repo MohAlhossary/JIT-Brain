@@ -22,7 +22,8 @@ import io.github.wicrobotics.jitbrain.plan.Step;
  * It holds no threads and never waits. A backend asks, over and over, "may this step start?"
  * ({@link #pollStart}) and "has this step finished?" ({@link #pollFinish}), or simply calls
  * {@link #tick}. The Mercurial backend asks from one fiber per step; {@link LoopBackend} calls
- * {@code tick} from a plain loop. Because both go through this class, a script behaves the same on
+ * {@code tick} from a plain loop. Because both go through this class, and because a step that starts
+ * or finishes lets the steps waiting for it react in the same instant, a script behaves the same on
  * every backend. LANGUAGE.md, "What happens while the script runs", describes the behaviour.
  */
 public final class PlanRun {
@@ -67,6 +68,9 @@ public final class PlanRun {
     private final Log log;
     private final State[] states;
     private double playedAt = Double.NaN;
+    /** A step started or finished since the steps were last all looked at. */
+    private boolean changed;
+    private boolean settling;
 
     /** The step that currently owns each mechanism. */
     private final Map<String, Step> owner = new HashMap<>();
@@ -116,6 +120,12 @@ public final class PlanRun {
      */
     public boolean pollStart(Step step) {
         if (!hasBegun()) return false;
+        boolean started = advanceStart(step);
+        settle();
+        return started;
+    }
+
+    private boolean advanceStart(Step step) {
         State st = state(step);
         double now = time();
         if (st.status == Status.WAITING && orderMet(step, now)) {
@@ -151,6 +161,12 @@ public final class PlanRun {
      * @return true once the step has finished, whatever the outcome
      */
     public boolean pollFinish(Step step) {
+        advanceFinish(step);
+        settle();
+        return state(step).status.isFinished();
+    }
+
+    private boolean advanceFinish(Step step) {
         State st = state(step);
         if (st.status != Status.RUNNING) return st.status.isFinished();
         double now = time();
@@ -178,16 +194,26 @@ public final class PlanRun {
     /** Moves every step as far as it can go right now. For backends that run a plain loop. */
     public void tick() {
         if (!hasBegun()) return;
-        boolean changed = true;
-        for (int pass = 0; changed && pass <= plan.steps.size(); pass++) {
-            changed = false;
-            for (Step step : plan.steps) {
-                Status before = state(step).status;
-                if (!before.isFinished()) {
-                    if (pollStart(step)) pollFinish(step);
-                    changed |= state(step).status != before;
+        changed = true;
+        settle();
+    }
+
+    /**
+     * After any step started or finished, lets every step that was waiting for that react at once.
+     * This is what makes a run the same whichever step a backend happens to ask about first.
+     */
+    private void settle() {
+        if (settling) return;
+        settling = true;
+        try {
+            for (int pass = 0; changed && pass <= plan.steps.size(); pass++) {
+                changed = false;
+                for (Step step : plan.steps) {
+                    if (!state(step).status.isFinished() && advanceStart(step)) advanceFinish(step);
                 }
             }
+        } finally {
+            settling = false;
         }
     }
 
@@ -292,6 +318,7 @@ public final class PlanRun {
         State st = state(step);
         st.status = Status.RUNNING;
         st.startedAt = now;
+        changed = true;
         if (step.device != null) {
             // One mechanism, one command: the newer step takes over from an older one still running.
             Step previous = owner.remove(step.device);
@@ -440,6 +467,7 @@ public final class PlanRun {
         st.status = outcome;
         st.finishedAt = now;
         st.action = null;
+        changed = true;
         if (note != null) st.note = note;
         if (step.device != null && owner.get(step.device) == step) owner.remove(step.device);
         // A drive step that did not end normally leaves the robot somewhere other than planned.

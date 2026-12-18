@@ -92,6 +92,8 @@ public final class PathGeometry {
     private final HeadingSpec wholeHeading;
     private final double length;
     private final boolean approximate;
+    private static final int NEAR_SAMPLES = 400;
+    private Point[] nearSamples;
 
     private PathGeometry(PathSpec spec, Point start) {
         this.spec = spec;
@@ -170,6 +172,30 @@ public final class PathGeometry {
     /** True when the path uses through-points, whose exact shape depends on the path library. */
     public boolean isApproximate() {
         return approximate;
+    }
+
+    /**
+     * How far along the path a robot at {@code robot} is: the progress of the nearest point of the
+     * path that is not behind {@code atLeast}. Pass the previous answer as {@code atLeast} (0 at
+     * first) so the result never goes backwards, and so a path that crosses itself is not confused.
+     */
+    public double progressNear(Point robot, double atLeast) {
+        if (nearSamples == null) {
+            nearSamples = new Point[NEAR_SAMPLES + 1];
+            for (int i = 0; i <= NEAR_SAMPLES; i++) nearSamples[i] = pointAt((double) i / NEAR_SAMPLES);
+        }
+        int first = (int) Math.floor(Math.max(0, Math.min(1, atLeast)) * NEAR_SAMPLES);
+        int last = Math.min(NEAR_SAMPLES, first + NEAR_SAMPLES / 4);   // look at most a quarter of the path ahead
+        int best = first;
+        double bestDistance = Double.MAX_VALUE;
+        for (int i = first; i <= last; i++) {
+            double d = nearSamples[i].distanceTo(robot);
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = i;
+            }
+        }
+        return Math.max(atLeast, (double) best / NEAR_SAMPLES);
     }
 
     /** Where the robot should be at this progress (0..1). */

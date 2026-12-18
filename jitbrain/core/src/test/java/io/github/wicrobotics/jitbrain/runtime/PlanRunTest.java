@@ -415,7 +415,7 @@ public class PlanRunTest {
     /**
      * The Mercurial backend gives each step its own fiber, which asks "may I start?" and then
      * "have I finished?". Fibers are polled in no promised order, so ask in reverse here and check
-     * that the outcome matches a plain tick() loop to within one loop.
+     * that the outcome is exactly that of a plain tick() loop.
      */
     @Test
     public void pollingStepByStepGivesTheSameRunAsTicking() {
@@ -437,8 +437,8 @@ public class PlanRunTest {
         for (Step step : ticked.plan.steps) {
             Step other = polled.plan.steps.get(step.index);
             assertEquals(step.toString(), ticked.run.status(step), polled.run.status(other));
-            assertEquals(step.toString(), ticked.run.startedAt(step), polled.run.startedAt(other), 3 * TICK);
-            assertEquals(step.toString(), ticked.run.finishedAt(step), polled.run.finishedAt(other), 3 * TICK);
+            assertEquals(step.toString(), ticked.run.startedAt(step), polled.run.startedAt(other), 1e-9);
+            assertEquals(step.toString(), ticked.run.finishedAt(step), polled.run.finishedAt(other), 1e-9);
         }
         assertEquals(2, polled.midbrain().shots);
     }
@@ -486,6 +486,22 @@ public class PlanRunTest {
         }).run(plan, mapping);
         assertEquals("[there at 5.5]", log.toString());
         assertTrue(loops[0] < 40);
+    }
+
+    @Test
+    public void progressAlongAPathNeverGoesBackwards() {
+        Sim sim = new Sim(TestFiles.read("example.yaml"));
+        PathGeometry path = PathGeometry.of(sim.plan.paths.get("path-1"), sim.plan.start.point());
+        double progress = 0;
+        for (int i = 0; i <= 50; i++) {
+            double truth = i / 50.0;
+            io.github.wicrobotics.jitbrain.geometry.Point on = path.pointAt(truth);
+            // the robot is two inches off the path
+            progress = path.progressNear(new io.github.wicrobotics.jitbrain.geometry.Point(on.x + 2, on.y), progress);
+            assertEquals(truth, progress, 0.03);
+        }
+        assertEquals(1.0, path.progressNear(path.end(), progress), 1e-9);
+        assertEquals(0.5, path.progressNear(path.start(), 0.5), 1e-9);
     }
 
     // ------------------------------------------------------------------ telemetry
