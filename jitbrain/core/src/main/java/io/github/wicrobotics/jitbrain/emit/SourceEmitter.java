@@ -211,6 +211,12 @@ public class SourceEmitter implements Emitter {
                 String pkg = def.className.contains(".") ? def.className.substring(0, def.className.lastIndexOf('.')) : "";
                 if (!pkg.equals(packageName)) imports.add(def.className.replace('$', '.'));
                 String argument = mercurial ? (kotlin() ? "this" : "ctx") : "hardwareMap";
+                if (!def.needs.isEmpty()) {
+                    // the mapping file says which devices this class is built from
+                    StringBuilder listed = new StringBuilder();
+                    for (String other : def.needs) listed.append(listed.length() > 0 ? ", " : "").append(devices.get(other));
+                    argument = listed.toString();
+                }
                 line(in, declare(simple, var, create(simple) + "(" + argument + ")"));
             }
         }

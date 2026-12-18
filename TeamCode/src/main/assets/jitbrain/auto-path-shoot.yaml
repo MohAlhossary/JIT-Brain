@@ -1,0 +1,31 @@
+# A JIT Brain autonomous: the same path as auto-path.yaml, then two pollen shots.
+# An example of the game commands; change it to the real match plan.
+# The language is described in LANGUAGE.md.
+jitbrain: 1
+auto: AutoPath Shoot
+then: TeleOp
+start: {x: 56, y: 8, heading: 90}
+
+# ---- paths: written by the converter from auto-path.pp.json [drawing eceab69f]. Converting again replaces "start" and "paths" only. ----
+paths:
+  path-1:
+    from: {x: 56, y: 8}
+    to: {x: 61.9295, y: 111.4667}
+    curve: [[50.4479, 59.6892], [104.312, 11.7089], [126.6403, 7.4234], [118.9658, 118.6532], [110.5462, 110.7762]]
+    heading: {linear: [90, 90]}
+
+# ---- steps: yours to edit. Converting the drawing again never changes them. ----
+steps:
+  - follow: path-1
+    id: drive
+  - intake: in                  # collect on the way
+    start-with: drive
+  - spin-up: 2500               # flywheels are up to speed before the robot arrives
+    id: spin
+    at-location: {path: path-1, progress: 0.7}
+  - intake: off
+    start-after: drive
+  - shoot-pollen: {count: 2}
+    start-after: [drive, spin]
+    run-at-most: 8s
+  - light: green

@@ -8,17 +8,68 @@
 -->
 <jitbrain version="1">
 
-  <!-- Devices. A class is created once per run; it may ask for the Mercurial Context,
-       the HardwareMap or the Telemetry in its constructor. -->
+  <!-- Devices, created in this order at every INIT. A class may ask for the Mercurial Context,
+       the HardwareMap, the Telemetry, or a device listed above it, in its constructor.
+       Which motor or servo each mechanism uses is in robot.properties, next to this file. -->
   <drive class="org.firstinspires.ftc.teamcode.WIC.Drivetrain"/>
-  <device id="flywheel" class="org.firstinspires.ftc.teamcode.WIC.Flywheel"/>
+  <device id="intake" class="org.firstinspires.ftc.teamcode.WIC.Intake"/>
+  <device id="elevator" class="org.firstinspires.ftc.teamcode.WIC.Elevator"/>
+  <device id="sorter" class="org.firstinspires.ftc.teamcode.WIC.Sorter"/>
+  <device id="shooter" class="org.firstinspires.ftc.teamcode.WIC.Shooter"/>
+  <device id="midbrain" class="org.firstinspires.ftc.teamcode.WIC.brain.Midbrain"
+          needs="intake elevator sorter shooter"/>
   <servo id="rgb" config="rgbIndicator"/>
 
-  <!-- Commands. Each <param> is one value the script gives, in the order the method takes them. -->
-  <command name="flywheel" device="flywheel" method="spin">
+  <!-- Conditions: questions a script can ask with "when:", and that tell when a command is done. -->
+  <condition name="shooter-ready" device="shooter" method="atSpeed"/>
+  <condition name="elevator-settled" device="elevator" method="isSettled"/>
+  <condition name="elevator-up" device="elevator" method="isUp"/>
+  <condition name="sorter-settled" device="sorter" method="isSettled"/>
+
+  <!-- Game actions. Each sends "count" pieces out; speeds and timings are in robot.properties.
+       They finish by themselves; "run-at-most" in a script stops them early. -->
+  <command name="shoot-pollen" device="midbrain" method="shootPollen">
+    <param name="count" type="int" default="1" min="1" max="10"/>
+  </command>
+  <command name="shoot-nectar" device="midbrain" method="shootNectar">
+    <param name="count" type="int" default="1" min="1" max="10"/>
+  </command>
+  <command name="drop-pollen" device="midbrain" method="dropPollen">
+    <param name="count" type="int" default="1" min="1" max="10"/>
+  </command>
+  <command name="drop-nectar" device="midbrain" method="dropNectar">
+    <param name="count" type="int" default="1" min="1" max="10"/>
+  </command>
+
+  <!-- Single mechanisms. Each <param> is one value the script gives, in the order the method takes them. -->
+  <command name="spin-up" device="shooter" method="spinTo" done-when="shooter-ready" cancel="idle">
+    <param name="rpm" type="double" min="0" max="6000"/>
+  </command>
+  <command name="spin-down" device="shooter" method="idle"/>
+  <!-- Fixed power without speed control; it keeps spinning until "flywheel-off", "spin-down" or STOP. -->
+  <command name="flywheel" device="shooter" method="spin">
     <param name="power" type="double" min="-1" max="1"/>
   </command>
-  <command name="flywheel-off" device="flywheel" method="idle"/>
+  <command name="flywheel-off" device="shooter" method="idle"/>
+
+  <command name="intake" device="intake" method="run">
+    <param name="direction" type="double" min="-1" max="1">
+      <value name="in" is="1"/>
+      <value name="out" is="-1"/>
+      <value name="off" is="0"/>
+    </param>
+  </command>
+
+  <command name="raise" device="elevator" method="raise" done-when="elevator-settled" cancel="stop"/>
+  <command name="lower" device="elevator" method="lower" done-when="elevator-settled" cancel="stop"/>
+
+  <command name="sort" device="sorter" method="select" done-when="sorter-settled">
+    <param name="kind" type="int" min="0" max="2">
+      <value name="rest" is="0"/>
+      <value name="pollen" is="1"/>
+      <value name="nectar" is="2"/>
+    </param>
+  </command>
 
   <!-- goBILDA RGB Indicator Light: the servo position chooses the colour. -->
   <command name="light" device="rgb" method="setPosition">

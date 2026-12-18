@@ -382,7 +382,7 @@ robot; after that, changing what the robot does needs only the script.
 | Element | Attributes | Meaning |
 |---|---|---|
 | `<drive>` | `class` | The class that drives the robot. Needed by `follow`, `go-to`, `translate`, `rotate`, `hold` and `stop`. At most one. Its id is `drive`. |
-| `<device>` | `id`, `class` | Any Java class of yours: a mechanism, or a class that combines several. |
+| `<device>` | `id`, `class`, optional `needs` | Any Java class of yours: a mechanism, or a class that combines several. |
 | `<servo>` | `id`, `config` | A servo, by its name in the Robot Configuration. No Java needed. |
 | `<motor>` | `id`, `config` | A motor, by its name in the Robot Configuration. No Java needed. |
 | `<crservo>` | `id`, `config` | A continuous-rotation servo, by its name in the Robot Configuration. No Java needed. |
@@ -391,6 +391,11 @@ One object is created per device at every INIT, in the order the file lists them
 constructor may ask for whatever it needs and JIT Brain fills it in by type: the hardware map, the
 telemetry, the backend's own context object (on Mercurial, its `Context`), and any device listed
 earlier in the file. So a class that combines mechanisms just takes them as constructor parameters.
+
+`<device>` may also say `needs="intake shooter"`: the ids of the earlier devices its constructor
+takes, in order. The robot does not need it (it fills constructors in by type). It is for
+`jitbrain emit`, which cannot see your classes: without `needs` the emitted code creates each
+device from one argument (the Mercurial `Context`), with `needs` from exactly the devices listed.
 
 ### Conditions
 

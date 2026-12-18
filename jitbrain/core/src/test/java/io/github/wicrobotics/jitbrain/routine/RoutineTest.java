@@ -1,6 +1,7 @@
 package io.github.wicrobotics.jitbrain.routine;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -167,6 +168,33 @@ public class RoutineTest {
         assertEquals(68, drive.pose().x, 1.5);
         assertEquals(90, drive.pose().heading, 0.01);
         assertEquals("done", log.get(log.size() - 1));
+    }
+
+    @Test
+    public void aRoutineAsOneAction() {
+        final Shooter shooter = new Shooter(clock);
+        final Midbrain midbrain = new Midbrain(clock, shooter);
+        Routine routine = new Routine("feed", null);
+        routine.command("spin", "shooter").does(() -> shooter.spinTo(2500.0)).doneWhen(() -> shooter.atSpeed());   // 1 s
+        routine.command("shoot", "midbrain").does(() -> midbrain.shootPollen(4)).cancel(() -> midbrain.stopShooting());   // 2 s
+
+        io.github.wicrobotics.jitbrain.runtime.Action action = routine.action(clock, logger);
+        int loops = 0;
+        for (now = 0; !action.isDone(); now = ++loops * 0.02 + 1e-6) assertTrue(loops < 500);
+        assertEquals(3.0, now, 0.05);
+        assertEquals(4, midbrain.shots);
+
+        // the same again, stopped half way through the shots
+        midbrain.shots = 0;
+        Routine again = new Routine("feed", null);
+        again.command("shoot", "midbrain").does(() -> midbrain.shootPollen(4)).cancel(() -> midbrain.stopShooting());
+        now = 10;
+        action = again.action(clock, logger);
+        for (loops = 0; now < 11.1; now = 10 + ++loops * 0.02 + 1e-6) assertFalse(action.isDone());
+        action.cancel();
+        assertTrue(action.isDone());
+        assertTrue(midbrain.stoppedShooting);
+        assertEquals(2, midbrain.shots);
     }
 
     @Test

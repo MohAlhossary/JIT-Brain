@@ -4,6 +4,7 @@ import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.express
 
 import androidx.annotation.NonNull;
 
+import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.localization.MotionState;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -51,6 +52,10 @@ public class Drivetrain extends SwitchedStateMachine implements DriveAdapter {
     private PathGeometry activeGeometry;
     private double progress = 1;
 
+    // The latest stick values while a driver is driving, otherwise null.
+    private DrivePowers manual;
+    private final Mode manualMode;
+
     public Drivetrain(Context ctx) {
         follower = Constants.createMercurialFollower(ctx.hardwareMap());
         localizer = Constants.createMercurialLocalizer(ctx.hardwareMap());
@@ -64,6 +69,13 @@ public class Drivetrain extends SwitchedStateMachine implements DriveAdapter {
         idle = entranceMode(from -> {
             follower.idle();
             stateTelemetry.setValue("idle");
+        });
+        manualMode = mode(self -> {
+            DrivePowers powers = manual;
+            if (powers == null) return self;   // something else is about to take over
+            follower.manual(powers);
+            stateTelemetry.setValue("driver");
+            return self;
         });
     }
 
@@ -88,17 +100,34 @@ public class Drivetrain extends SwitchedStateMachine implements DriveAdapter {
 
     public void idle() {
         active = null;
+        manual = null;
         switchTo(idle);
     }
 
     public void holdPose(Pose pose) {
         active = null;
+        manual = null;
         switchTo(holdPoseMode(null, pose));
+    }
+
+    /**
+     * Driving by hand, for TeleOp. Call it on every loop with the latest stick values, each -1 to 1.
+     * The values go to Pedro's drivetrain as they are (forward, strafe, turn); if a direction comes
+     * out the wrong way round, flip its sign with drive.*-scale in robot.properties.
+     */
+    public void drive(double forward, double strafe, double turn) {
+        boolean entering = manual == null;
+        manual = new DrivePowers(forward, strafe, turn);
+        if (entering) {
+            active = null;
+            switchTo(manualMode);
+        }
     }
 
     /** Start following and return immediately; the result (if wanted) arrives on resultChannel. */
     public void followPathAsync(Path path, boolean holdEnd, Channel<FollowResult> resultChannel) {
         PathTracker tracker = new PathTracker(path);
+        manual = null;
         active = tracker;
         activeGeometry = null;
         switchTo(followPathMode(null, holdEnd, tracker, resultChannel));

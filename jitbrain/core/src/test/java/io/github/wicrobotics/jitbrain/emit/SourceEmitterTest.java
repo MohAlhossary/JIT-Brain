@@ -73,6 +73,26 @@ public class SourceEmitterTest {
     }
 
     @Test
+    public void aDeviceBuiltFromOtherDevices() {
+        String xml = TestFiles.read("mapping.xml").replace("<device id=\"midbrain\"", "<device needs=\"shooter\" id=\"midbrain\"");
+        Mapping mapping = MappingReader.read(xml, "mapping.xml");
+        Plan plan = ScriptReader.read(TestFiles.read("example.yaml"), "example.yaml", mapping);
+        has(new MercurialJavaEmitter("p").emit(plan, mapping),
+                "        Shooter shooter = new Shooter(ctx);",
+                "        Midbrain midbrain = new Midbrain(shooter);");
+        has(new MercurialKotlinEmitter("p").emit(plan, mapping), "    val midbrain = Midbrain(shooter)");
+
+        try {
+            MappingReader.read(xml.replace("needs=\"shooter\"", "needs=\"shoter rgb\""), "mapping.xml");
+            org.junit.Assert.fail();
+        } catch (io.github.wicrobotics.jitbrain.util.ScriptError e) {
+            assertEquals(2, e.problems().size());
+            assertTrue(e.problems().get(0).toString(), e.problems().get(0).toString().contains(
+                    "needs names \"shoter\", which is not a device defined above this line. Did you mean \"shooter\"?"));
+        }
+    }
+
+    @Test
     public void withoutMercurial() {
         String java = new PedroJavaEmitter("org.firstinspires.ftc.teamcode").emit(EXAMPLE, MAPPING);
         has(java,

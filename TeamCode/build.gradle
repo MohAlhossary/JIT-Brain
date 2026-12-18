@@ -22,6 +22,11 @@ android {
     packagingOptions {
         jniLibs.useLegacyPackaging true
     }
+
+    // Lets the desktop tests use FTC SDK classes that touch Android (they get harmless defaults).
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
 
 repositories {
@@ -37,4 +42,7 @@ dependencies {
     implementation "dev.frozenmilk.dairy:MercurialFTC:2.0.1-beta1"
     // JIT Brain: autonomous from a script (assets/jitbrain); see jitbrain/README.md
     implementation project(':jitbrain-mercurial')
+
+    // Desktop tests of the mechanisms and game actions: gradlew :TeamCode:testDebugUnitTest
+    testImplementation 'junit:junit:4.13.2'
 }

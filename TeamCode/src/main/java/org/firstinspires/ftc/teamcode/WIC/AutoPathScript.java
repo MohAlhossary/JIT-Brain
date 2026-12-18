@@ -6,6 +6,7 @@ import io.github.wicrobotics.jitbrain.geometry.Pose;
 import io.github.wicrobotics.jitbrain.mercurial.MercurialBackend;
 import io.github.wicrobotics.jitbrain.plan.HeadingSpec;
 import io.github.wicrobotics.jitbrain.routine.Routine;
+import org.firstinspires.ftc.teamcode.WIC.brain.Midbrain;
 import static io.github.wicrobotics.jitbrain.routine.Routine.at;
 import static io.github.wicrobotics.jitbrain.routine.Routine.points;
 
@@ -23,7 +24,11 @@ public class AutoPathScript {
     public static final MercurialFTC.RegisterableProgram autoPathScript = MercurialFTC.autonomous(ctx -> {
         // ---- devices (from mapping.xml) ----
         Drivetrain drive = new Drivetrain(ctx);
-        Flywheel flywheel = new Flywheel(ctx);
+        Intake intake = new Intake(ctx);
+        Elevator elevator = new Elevator(ctx);
+        Sorter sorter = new Sorter(ctx);
+        Shooter shooter = new Shooter(ctx);
+        Midbrain midbrain = new Midbrain(intake, elevator, sorter, shooter);
         Servo rgb = ctx.hardwareMap().get(Servo.class, "rgbIndicator");
 
         Routine routine = new Routine("AutoPath Script", new Pose(56.0, 8.0, 90.0));
@@ -36,8 +41,8 @@ public class AutoPathScript {
         Routine.Item step1 = routine.follow("path-1");   // line 16
         Routine.Item step2 = routine.command("light", "rgb")   // line 17
                 .does(() -> rgb.setPosition(0.611));
-        Routine.Item step3 = routine.command("flywheel", "flywheel")   // line 18
-                .does(() -> flywheel.spin(1.0));
+        Routine.Item step3 = routine.command("flywheel", "shooter")   // line 18
+                .does(() -> shooter.spin(1.0));
 
         MercurialBackend.run(ctx, routine, drive);
         return null;   // no program to run next

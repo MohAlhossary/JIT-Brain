@@ -453,6 +453,29 @@ public final class Routine {
         return new PlanRun(plan, robot, clock, log);
     }
 
+    /**
+     * Starts this routine now and returns it as one {@link Action}: for a command that is itself a
+     * short sequence, such as "sort, spin up, feed twice". It moves on each time {@code isDone()}
+     * is asked, which a running step does once per loop.
+     */
+    public Action action(Clock clock, PlanRun.Log log, DeviceRegistry.ResultAdapter... adapters) {
+        final PlanRun run = build(null, clock, log, adapters);
+        run.begin();
+        run.tick();
+        return new Action() {
+            @Override
+            public boolean isDone() {
+                if (!run.isOver()) run.tick();
+                return run.isOver();
+            }
+
+            @Override
+            public void cancel() {
+                run.abort();
+            }
+        };
+    }
+
     private void number(Step step) {
         step.index = plan.steps.size();
         if (step.id == null) step.id = "step-" + step.index;

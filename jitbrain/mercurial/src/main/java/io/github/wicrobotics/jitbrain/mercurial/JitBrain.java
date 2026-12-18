@@ -122,7 +122,24 @@ public final class JitBrain {
                 telemetry.addLine("... and " + (problems.size() - MAX_PROBLEMS_SHOWN) + " more (see the robot log).");
             }
             telemetry.addLine("Fix the file in " + folder.dir() + " and press INIT again.");
-            ctx.dropToScheduler();
+            showUntilStopped(ctx);
+        }
+    }
+
+    /**
+     * Keeps the messages on the Driver Station until STOP, without running the Mercurial scheduler.
+     * A device whose constructor failed half way may already have registered itself with the
+     * scheduler; polling it would crash the OpMode and replace the messages with a stack trace.
+     */
+    private static void showUntilStopped(Context ctx) {
+        while (ctx.isActive()) {
+            ctx.telemetry().update();
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
         }
     }
 

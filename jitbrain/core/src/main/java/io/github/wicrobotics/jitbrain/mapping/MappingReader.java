@@ -74,7 +74,7 @@ public final class MappingReader {
     private static void readDevice(Element e, String fixedId, Mapping mapping, Problems problems) {
         boolean hardware = HARDWARE.contains(e.name);
         checkAttrs(e, problems, fixedId != null ? new String[]{"class"}
-                : hardware ? new String[]{"id", "config"} : new String[]{"id", "class"});
+                : hardware ? new String[]{"id", "config"} : new String[]{"id", "class", "needs"});
         String id = fixedId != null ? fixedId : required(e, "id", problems);
         String className = hardware ? null : required(e, "class", problems);
         String config = hardware ? required(e, "config", problems) : null;
@@ -92,7 +92,20 @@ public final class MappingReader {
                     : "the device id \"" + id + "\" is used twice (first on line " + mapping.devices.get(id).line + ").");
             return;
         }
-        mapping.devices.put(id, new DeviceDef(id, e.name, className, config, e.line));
+        List<String> needs = new ArrayList<>();
+        String listed = hardware || fixedId != null ? null : e.attrs.get("needs");
+        if (listed != null) {
+            for (String other : listed.trim().split("[\\s,]+")) {
+                if (other.isEmpty()) continue;
+                if (!mapping.devices.containsKey(other)) {
+                    problems.error(e.line, "needs names \"" + other + "\", which is not a device defined above this line.",
+                            Names.didYouMean(other, mapping.devices.keySet()));
+                } else {
+                    needs.add(other);
+                }
+            }
+        }
+        mapping.devices.put(id, new DeviceDef(id, e.name, className, config, e.line, needs));
     }
 
     private static void readCondition(Element e, Mapping mapping, Problems problems) {

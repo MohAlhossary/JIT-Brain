@@ -217,7 +217,10 @@ public final class DeviceRegistry implements Robot {
                 return constructor.newInstance(args);
             } catch (InvocationTargetException e) {
                 Throwable cause = e.getCause() == null ? e : e.getCause();
-                problems.error(def.line, "creating " + type.getSimpleName() + " failed: " + cause,
+                // a constructor that explains itself (IllegalArgumentException with a message) needs no class name in front
+                boolean explained = cause.getMessage() != null
+                        && (cause instanceof IllegalArgumentException || cause instanceof IllegalStateException);
+                problems.error(def.line, "creating " + type.getSimpleName() + " failed: " + (explained ? cause.getMessage() : cause.toString()),
                         "The error came from its constructor. A wrong name in the Robot Configuration is a common cause.");
                 return null;
             } catch (Exception e) {
