@@ -10,6 +10,8 @@ file is listed on the Driver Station with its line number and a suggestion, and 
 
 - [LANGUAGE.md](LANGUAGE.md) defines the script language and the mapping file.
 - [TELEOP-IDEAS.md](TELEOP-IDEAS.md) lists what the same package can do for TeleOp.
+- [docs/CLASSES.md](docs/CLASSES.md) describes every package, class and interface, and how each
+  relates to the design that was reviewed before the build.
 - [docs/](docs) has the design diagrams: [data flow](docs/1-data-flow.svg),
   [classes of the language](docs/2a-classes-core.svg), classes of the runtime ([all packages](docs/2b-classes-all.svg), then one figure per way of
   running: [on MercurialFTC and Pedro Pathing](docs/2b-classes-mercurial-pedro.svg),
