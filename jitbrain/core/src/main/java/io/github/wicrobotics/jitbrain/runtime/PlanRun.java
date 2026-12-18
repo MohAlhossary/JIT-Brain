@@ -19,12 +19,12 @@ import io.github.wicrobotics.jitbrain.plan.Step;
 /**
  * One run of a plan: the single place that decides when each step starts and when it is finished.
  *
- * It holds no threads and never waits. A backend asks, over and over, "may this step start?"
- * ({@link #pollStart}) and "has this step finished?" ({@link #pollFinish}), or simply calls
- * {@link #tick}. The Mercurial backend asks from one fiber per step; {@link LoopBackend} calls
- * {@code tick} from a plain loop. Because both go through this class, and because a step that starts
- * or finishes lets the steps waiting for it react in the same instant, a script behaves the same on
- * every backend. LANGUAGE.md, "What happens while the script runs", describes the behaviour.
+ * It holds no threads and never waits. A backend calls {@link #tick} once per loop: the Mercurial
+ * backend from a Mercurial process, {@link LoopBackend} from a plain loop. (A backend may instead ask
+ * about single steps with {@link #pollStart} and {@link #pollFinish}; the outcome is the same, because
+ * a step that starts or finishes lets the steps waiting for it react in the same instant.) Because
+ * every backend goes through this class, a script behaves the same on all of them. LANGUAGE.md,
+ * "What happens while the script runs", describes the behaviour.
  */
 public final class PlanRun {
     /** Where a step is in its life. */

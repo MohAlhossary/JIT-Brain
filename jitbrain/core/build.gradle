@@ -4,6 +4,8 @@
 //
 plugins {
     id 'java-library'
+    // src/testFixtures: a simulated robot and sample files, shared with the other modules' tests
+    id 'java-test-fixtures'
 }
 
 java {

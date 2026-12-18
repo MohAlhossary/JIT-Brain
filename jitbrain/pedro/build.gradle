@@ -24,7 +24,7 @@ dependencies {
 
     testImplementation 'com.pedropathing:core:3.0.1'
     testImplementation 'junit:junit:4.13.2'
-    testImplementation project(':jitbrain-core').sourceSets.test.output
+    testImplementation testFixtures(project(':jitbrain-core'))
 }
 
 test {

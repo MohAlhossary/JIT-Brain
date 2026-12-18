@@ -28,4 +28,12 @@ dependencies {
     compileOnly 'org.firstinspires.ftc:Hardware:12.0.0'
     compileOnly 'com.pedropathing:revhub:3.0.1'
     compileOnly 'dev.frozenmilk.dairy:MercurialFTC:2.0.1-beta1'
+
+    // Desktop tests: scripts run through the real Mercurial scheduler on a simulated robot.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.firstinspires.ftc:RobotCore:12.0.0'
+    testImplementation 'org.firstinspires.ftc:Hardware:12.0.0'
+    testImplementation 'com.pedropathing:revhub:3.0.1'
+    testImplementation 'dev.frozenmilk.dairy:MercurialFTC:2.0.1-beta1'
+    testImplementation testFixtures(project(':jitbrain-core'))
 }

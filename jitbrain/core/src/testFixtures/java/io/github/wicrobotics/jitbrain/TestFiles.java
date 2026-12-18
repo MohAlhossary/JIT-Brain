@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Loads the files in src/test/resources. */
+/** Loads the sample files in src/testFixtures/resources. */
 public final class TestFiles {
     private TestFiles() {}
 

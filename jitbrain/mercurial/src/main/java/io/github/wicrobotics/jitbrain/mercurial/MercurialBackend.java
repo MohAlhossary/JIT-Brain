@@ -1,9 +1,5 @@
 package io.github.wicrobotics.jitbrain.mercurial;
 
-import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.exec;
-import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.sequence;
-import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.waitUntil;
-
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -22,8 +18,12 @@ import io.github.wicrobotics.jitbrain.runtime.DeviceRegistry;
 import io.github.wicrobotics.jitbrain.runtime.PlanRun;
 
 /**
- * Runs a plan as Mercurial fibers: one fiber per step, each waiting for its turn and then for its
- * end. The rules themselves (order, limits, one command per mechanism) live in {@link PlanRun}, which
+ * Runs a plan inside a Mercurial program: builds the robot's devices from the mapping file, starts a
+ * {@link PlanProcess} beside the robot's own Mercurial processes (drivetrain, flywheel, ...) and
+ * drops to the scheduler. A command method may return a Mercurial continuation, which then runs as
+ * a fiber of its own (see {@link ContinuationAdapter}).
+ *
+ * The rules themselves (order, limits, one command per mechanism) live in {@link PlanRun}, which
  * every backend shares, so a script behaves here exactly as it does in the desktop tests.
  */
 public final class MercurialBackend implements Backend {
@@ -66,20 +66,8 @@ public final class MercurialBackend implements Backend {
         });
         if (robot.drive() != null) robot.drive().setStartPose(plan.start);
 
-        // PLAY starts the clock.
-        sequence(waitUntil(ctx::inLoop), exec(run::begin)).spawnable().spawnLink();
-
-        // One fiber per step: wait until the step may start (this starts it), then until it has finished.
-        for (final Step step : plan.steps) {
-            sequence(
-                    waitUntil(() -> run.pollStart(step)),
-                    waitUntil(() -> run.pollFinish(step))
-            ).spawnable().spawnLink();
-        }
-
-        // Telemetry: a fiber that is polled on every loop and never finishes.
         final double[] finishedAt = {-1};
-        waitUntil(() -> {
+        Runnable display = () -> {
             if (!run.hasBegun()) {
                 state.setValue(ready);
             } else if (run.isOver()) {
@@ -115,8 +103,10 @@ public final class MercurialBackend implements Backend {
                 Pose p = robot.drive().pose();
                 pose.setValue(String.format(Locale.US, "x %.1f  y %.1f  heading %.0f", p.x, p.y, p.heading));
             }
-            return false;
-        }).spawnable().spawnLink();
+        };
+
+        // The Mercurial process that runs the plan: waits for PLAY, then moves the steps on every poll.
+        new PlanProcess(run, ctx::inLoop, display);
 
         ctx.dropToScheduler();   // until STOP, or until the 30 seconds are over
         run.abort();
