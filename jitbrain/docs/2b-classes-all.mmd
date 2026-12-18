@@ -24,8 +24,6 @@ classDiagram
       <<interface>>
       +run(plan, mapping)
     }
-    class LoopBackend:::core {
-    }
     class PlanRun:::core {
       +begin()
       +tick()
@@ -44,25 +42,12 @@ classDiagram
       +pose()
       +progress()
     }
-    class Periodic:::core {
-      <<interface>>
-      +update()
-    }
     class DeviceRegistry:::core {
-    }
-    class BuiltInFollower:::later {
-      not written yet
     }
     class PathGeometry:::core {
       +pointAt(progress)
       +headingAt(progress)
       +progressNear(point)
-    }
-    class Localizer:::core {
-      <<interface>>
-    }
-    class DriveOutput:::core {
-      <<interface>>
     }
     class Routine:::core {
       +follow(path)
@@ -70,11 +55,30 @@ classDiagram
       +build(drive, clock) PlanRun
     }
   }
+  namespace core.loop {
+    class LoopBackend:::core {
+    }
+    class Periodic:::core {
+      <<interface>>
+      +update()
+    }
+  }
+  namespace core.standalone {
+    class BuiltInFollower:::later {
+      not written yet
+    }
+    class Localizer:::core {
+      <<interface>>
+    }
+    class DriveOutput:::core {
+      <<interface>>
+    }
+  }
   namespace pedro {
+    class PedroDrive:::pedro {
+    }
     class PedroPaths:::pedro {
       +path(pathGeometry)
-    }
-    class PedroDrive:::pedro {
     }
   }
   namespace TeamCode {

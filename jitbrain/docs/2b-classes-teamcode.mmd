@@ -1,12 +1,6 @@
 classDiagram
   direction TB
   namespace core {
-    class Backend:::core {
-      <<interface>>
-      +run(plan, mapping)
-    }
-    class LoopBackend:::core {
-    }
     class PlanRun:::core {
       +begin()
       +tick()
@@ -25,25 +19,7 @@ classDiagram
       +pose()
       +progress()
     }
-    class Periodic:::core {
-      <<interface>>
-      +update()
-    }
     class DeviceRegistry:::core {
-    }
-    class BuiltInFollower:::later {
-      not written yet
-    }
-    class PathGeometry:::core {
-      +pointAt(progress)
-      +headingAt(progress)
-      +progressNear(point)
-    }
-    class Localizer:::core {
-      <<interface>>
-    }
-    class DriveOutput:::core {
-      <<interface>>
     }
     class Routine:::core {
       +follow(path)
@@ -65,18 +41,11 @@ classDiagram
     }
   }
 
-  Backend <|.. LoopBackend
-  LoopBackend --> PlanRun
-  LoopBackend --> Periodic : updates
   PlanRun <-- Routine : builds
   PlanRun --> Clock
   PlanRun --> DriveAdapter
   PlanRun --> DeviceRegistry
-  DriveAdapter ..> PathGeometry
   DriveAdapter <|.. Drivetrain
-  DriveAdapter <|.. BuiltInFollower
-  BuiltInFollower --> Localizer
-  BuiltInFollower --> DriveOutput
   DeviceRegistry ..> Midbrain : creates from XML
   Midbrain --> Mechanisms
   Midbrain --> Routine : game actions

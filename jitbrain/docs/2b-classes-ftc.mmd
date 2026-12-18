@@ -1,0 +1,61 @@
+classDiagram
+  direction TB
+  namespace ftc {
+    class FtcScripts:::ftc {
+      registers one OpMode per script
+    }
+    class FtcLoop:::ftc {
+      +run(opMode, script)
+      +run(opMode, routine, drive)
+    }
+  }
+  namespace core {
+    class Backend:::core {
+      <<interface>>
+      +run(plan, mapping)
+    }
+    class PlanRun:::core {
+      +begin()
+      +tick()
+      +isOver()
+      +abort()
+    }
+    class Clock:::core {
+      <<interface>>
+      +seconds()
+    }
+    class DriveAdapter:::core {
+      <<interface>>
+      +follow(pathGeometry, holdEnd)
+      +hold(pose)
+      +stop()
+      +pose()
+      +progress()
+    }
+    class DeviceRegistry:::core {
+    }
+  }
+  namespace core.loop {
+    class LoopBackend:::core {
+    }
+    class Periodic:::core {
+      <<interface>>
+      +update()
+    }
+  }
+
+  FtcScripts --> FtcLoop : runs
+  Backend <|.. LoopBackend
+  FtcLoop --> LoopBackend
+  LoopBackend --> PlanRun
+  LoopBackend --> Periodic : updates
+  PlanRun --> Clock
+  PlanRun --> DriveAdapter
+  PlanRun --> DeviceRegistry
+
+  classDef core fill:#eeeeee,stroke:#666666,color:#111111
+  classDef merc fill:#dbe8ff,stroke:#3f6fcf,color:#111111
+  classDef ftc fill:#ebe1fb,stroke:#7a4fc2,color:#111111
+  classDef pedro fill:#ffe9c7,stroke:#c07a12,color:#111111
+  classDef team fill:#dff3e2,stroke:#2e8b45,color:#111111
+  classDef later fill:#fde4ec,stroke:#c2457a,color:#111111,stroke-dasharray:6 4

@@ -1,12 +1,6 @@
 classDiagram
   direction TB
   namespace core {
-    class Backend:::core {
-      <<interface>>
-      +run(plan, mapping)
-    }
-    class LoopBackend:::core {
-    }
     class PlanRun:::core {
       +begin()
       +tick()
@@ -25,55 +19,33 @@ classDiagram
       +pose()
       +progress()
     }
-    class Periodic:::core {
-      <<interface>>
-      +update()
-    }
-    class DeviceRegistry:::core {
-    }
-    class BuiltInFollower:::later {
-      not written yet
-    }
     class PathGeometry:::core {
       +pointAt(progress)
       +headingAt(progress)
       +progressNear(point)
     }
-    class Localizer:::core {
+  }
+  namespace core.loop {
+    class Periodic:::core {
       <<interface>>
-    }
-    class DriveOutput:::core {
-      <<interface>>
-    }
-    class Routine:::core {
-      +follow(path)
-      +command(name, mechanism)
-      +build(drive, clock) PlanRun
+      +update()
     }
   }
   namespace pedro {
+    class PedroDrive:::pedro {
+    }
     class PedroPaths:::pedro {
       +path(pathGeometry)
     }
-    class PedroDrive:::pedro {
-    }
   }
 
-  Backend <|.. LoopBackend
-  LoopBackend --> PlanRun
-  LoopBackend --> Periodic : updates
-  PlanRun <-- Routine : builds
   PlanRun --> Clock
   PlanRun --> DriveAdapter
-  PlanRun --> DeviceRegistry
   DriveAdapter ..> PathGeometry
   DriveAdapter <|.. PedroDrive
-  DriveAdapter <|.. BuiltInFollower
   Periodic <|.. PedroDrive
   PedroDrive --> PedroPaths
   PathGeometry <.. PedroPaths
-  BuiltInFollower --> Localizer
-  BuiltInFollower --> DriveOutput
 
   classDef core fill:#eeeeee,stroke:#666666,color:#111111
   classDef merc fill:#dbe8ff,stroke:#3f6fcf,color:#111111
