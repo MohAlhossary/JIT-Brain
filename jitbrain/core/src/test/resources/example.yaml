@@ -1,0 +1,27 @@
+jitbrain: 1
+auto: Blue Near
+start: {x: 56, y: 8, heading: 90}
+
+paths:                          # written by the converter from your drawing
+  path-1:
+    from: {x: 56, y: 8}
+    to: {x: 61.9295, y: 111.4667}
+    curve: [[50.4479, 59.6892], [104.312, 11.7089], [126.6403, 7.4234], [118.9658, 118.6532], [110.5462, 110.7762]]
+    heading: {linear: [90, 90]}
+
+steps:                          # written by you
+  - follow: path-1
+    id: drive
+  - spin-up: {rpm: 2500}        # a command from mapping.xml
+    id: spin
+    start-with: drive + 0.5s    # half a second after the drive starts
+  - light: blue
+    at-location: {path: path-1, progress: 0.8}
+  - shoot-pollen: {count: 2}
+    start-after: [drive, spin]  # after both have finished
+    when: shooter-ready         # and only once the shooter is at speed
+    wait-at-most: 2s            # give up waiting after 2 seconds...
+    if-late: run                # ...and shoot anyway
+    run-at-most: 3s             # never spend more than 3 seconds shooting
+  - go-to: {x: 56, y: 30, heading: 90}
+    at-time: 20s                # not before 20 seconds into the autonomous

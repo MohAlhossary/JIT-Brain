@@ -1,0 +1,43 @@
+//
+// jitbrain-core: the script language, converter, reader, emitter and runtime interfaces.
+// Plain Java on purpose: this module must never depend on Mercurial, Pedro Pathing or the FTC SDK.
+//
+plugins {
+    id 'java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // Compile against the Java 8 API only, so the code also runs on Android 7 (Control Hub).
+    options.release = 8
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-options'
+}
+
+dependencies {
+    // YAML 1.2 parser. Only its low-level "compose" API is used (see yaml/YamlParser).
+    implementation 'org.snakeyaml:snakeyaml-engine:2.9'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+test {
+    useJUnit()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+// Command line: gradlew :jitbrain-core:jitbrain --args="convert drawing.pp.json"
+tasks.register('jitbrain', JavaExec) {
+    group = 'jitbrain'
+    description = 'Runs the JIT Brain command line (convert, check, emit, schema).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.wicrobotics.jitbrain.cli.Main'
+    workingDir = rootProject.projectDir
+}

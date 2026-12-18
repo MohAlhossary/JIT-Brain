@@ -8,3 +8,7 @@ pluginManagement {
 
 include ':FtcRobotController'
 include ':TeamCode'
+
+// JIT Brain: run an autonomous from a script and an XML file (see jitbrain/README.md)
+include ':jitbrain-core'
+project(':jitbrain-core').projectDir = file('jitbrain/core')

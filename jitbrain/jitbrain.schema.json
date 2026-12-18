@@ -1,0 +1,487 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "JIT Brain script (language version 1)",
+  "description": "An autonomous routine for JIT Brain. See LANGUAGE.md.",
+  "type": "object",
+  "required": ["jitbrain", "start", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "jitbrain": {
+      "const": 1,
+      "description": "The language version. Always 1."
+    },
+    "auto": {
+      "type": "string",
+      "description": "The name shown on the Driver Station. Defaults to the file name."
+    },
+    "group": {
+      "type": "string",
+      "description": "The group shown on the Driver Station."
+    },
+    "then": {
+      "type": "string",
+      "description": "The TeleOp to preselect when this autonomous ends."
+    },
+    "start": {
+      "$ref": "#/definitions/pose",
+      "description": "Where the robot is placed before PLAY: x and y in inches, heading in degrees."
+    },
+    "points": {
+      "type": "object",
+      "description": "Named field points that steps and headings can refer to.",
+      "additionalProperties": {
+        "$ref": "#/definitions/point"
+      }
+    },
+    "paths": {
+      "type": "object",
+      "description": "Named paths. Written by the converter; safe to edit by hand.",
+      "additionalProperties": {
+        "$ref": "#/definitions/path"
+      }
+    },
+    "steps": {
+      "$ref": "#/definitions/steps",
+      "description": "What the robot does, top to bottom."
+    }
+  },
+  "definitions": {
+    "point": {
+      "description": "A field position in inches: {x: 60, y: 110} or [60, 110].",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["x", "y"],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
+    },
+    "pointOrName": {
+      "description": "A field position, or the name of an entry in \"points\".",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/point"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "pose": {
+      "type": "object",
+      "required": ["x", "y", "heading"],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "heading": {
+          "type": "number"
+        }
+      }
+    },
+    "duration": {
+      "description": "A length of time: 2s, 0.5s, 500ms, or a plain number of seconds.",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^(\\d+\\.?\\d*|\\.\\d+)\\s*(ms|s)?$"
+        }
+      ]
+    },
+    "stepRefs": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\s*[a-z][a-z0-9_-]*\\s*(\\+\\s*(\\d+\\.?\\d*|\\.\\d+)\\s*(ms|s)?)?\\s*$",
+          "description": "The id of another step, optionally with a delay: drive, or drive + 0.5s."
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\s*[a-z][a-z0-9_-]*\\s*(\\+\\s*(\\d+\\.?\\d*|\\.\\d+)\\s*(ms|s)?)?\\s*$",
+            "description": "The id of another step, optionally with a delay: drive, or drive + 0.5s."
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "simpleHeading": {
+      "anyOf": [
+        {
+          "enum": ["tangent", "reverse-tangent"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "constant": {
+              "type": "number",
+              "description": "Keep this heading, in degrees."
+            },
+            "linear": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Turn evenly from the first heading to the second, in degrees."
+            },
+            "facing": {
+              "$ref": "#/definitions/pointOrName",
+              "description": "Keep facing this field point."
+            },
+            "tangent": {
+              "enum": [true, "forward", "reverse"]
+            },
+            "reverse": {
+              "type": "boolean",
+              "description": "Face the opposite way."
+            }
+          }
+        }
+      ]
+    },
+    "heading": {
+      "description": "How the heading changes along the path. Default: tangent.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/simpleHeading"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["until", "heading"],
+            "additionalProperties": false,
+            "properties": {
+              "until": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "Use this heading until this far along the path (0..1). The last piece must say 1."
+              },
+              "heading": {
+                "$ref": "#/definitions/simpleHeading"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "path": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/pointOrName",
+          "description": "Where the path begins. Leave out to begin wherever the robot is."
+        },
+        "to": {
+          "$ref": "#/definitions/pointOrName",
+          "description": "Where the path ends."
+        },
+        "curve": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/pointOrName"
+          },
+          "description": "Bezier control points between start and end. Leave out for a straight line."
+        },
+        "through": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/pointOrName"
+          },
+          "description": "Points the path must pass through, instead of control points."
+        },
+        "heading": {
+          "$ref": "#/definitions/heading"
+        },
+        "segments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/path"
+          },
+          "description": "Several lines or curves driven as one path."
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/step"
+      }
+    },
+    "step": {
+      "description": "One step: a command, plus optional rules about when it starts.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "follow": {
+              "description": "Drive a path from the \"paths\" section. Finishes when the path does.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": ["path"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "hold-end": {
+                      "type": "boolean",
+                      "description": "Keep holding the end position afterwards. Default true."
+                    }
+                  }
+                }
+              ]
+            },
+            "go-to": {
+              "description": "Drive in a straight line from where the robot is to a place.",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/pointOrName"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "point": {
+                      "type": "string"
+                    },
+                    "heading": {
+                      "type": "number",
+                      "description": "Heading to arrive with, in degrees. Leave out to keep the current one."
+                    }
+                  }
+                }
+              ]
+            },
+            "translate": {
+              "description": "Move a distance without turning, in inches.",
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "forward": {
+                  "type": "number"
+                },
+                "left": {
+                  "type": "number"
+                },
+                "dx": {
+                  "type": "number"
+                },
+                "dy": {
+                  "type": "number"
+                }
+              }
+            },
+            "rotate": {
+              "description": "Turn on the spot. A number turns by that many degrees (counter-clockwise is positive).",
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "by": {
+                      "type": "number"
+                    },
+                    "to": {
+                      "type": "number"
+                    },
+                    "tolerance": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "hold": {
+              "description": "Hold a position against pushes. Empty: hold where the robot is now.",
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/definitions/pose"
+                }
+              ]
+            },
+            "stop": {
+              "description": "Let go of the drive motors.",
+              "type": "null"
+            },
+            "wait": {
+              "$ref": "#/definitions/duration",
+              "description": "Do nothing for this long."
+            },
+            "log": {
+              "type": "string",
+              "description": "Show a message on the Driver Station."
+            },
+            "together": {
+              "$ref": "#/definitions/steps",
+              "description": "Start all of these steps at the same moment. Finishes when the last one does."
+            },
+            "in-order": {
+              "$ref": "#/definitions/steps",
+              "description": "Run these steps one after another. Useful inside \"together\"."
+            },
+            "repeat": {
+              "description": "Run a list of steps several times.",
+              "type": "object",
+              "required": ["times", "steps"],
+              "additionalProperties": false,
+              "properties": {
+                "times": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "steps": {
+                  "$ref": "#/definitions/steps"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$",
+              "description": "A name for this step, so other steps can refer to it."
+            },
+            "start-after": {
+              "$ref": "#/definitions/stepRefs",
+              "description": "Start once the named step (or every step in the list) has finished."
+            },
+            "start-with": {
+              "$ref": "#/definitions/stepRefs",
+              "description": "Start once the named step has started."
+            },
+            "before": {
+              "$ref": "#/definitions/stepRefs",
+              "description": "The named step waits until this one has finished."
+            },
+            "at-time": {
+              "$ref": "#/definitions/duration",
+              "description": "Not earlier than this long after PLAY."
+            },
+            "at-location": {
+              "description": "Start when the robot gets to a place.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["path", "progress"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "progress": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "point": {
+                      "type": "string"
+                    },
+                    "within": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "How close counts, in inches. Default 3."
+                    }
+                  }
+                }
+              ]
+            },
+            "when": {
+              "description": "Start only once this condition is true. \"not name\" waits for it to be false.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                }
+              ]
+            },
+            "wait-at-most": {
+              "$ref": "#/definitions/duration",
+              "description": "The longest to wait for \"when\" or \"at-location\". Then the step is skipped (see if-late)."
+            },
+            "run-at-most": {
+              "$ref": "#/definitions/duration",
+              "description": "The longest the step may run. Then it is stopped and the script moves on."
+            },
+            "if-late": {
+              "enum": ["skip", "run"],
+              "description": "What to do when wait-at-most runs out: skip the step (default) or run it anyway."
+            }
+          },
+          "minProperties": 1
+        },
+        {
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

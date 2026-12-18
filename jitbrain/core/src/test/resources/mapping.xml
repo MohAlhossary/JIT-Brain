@@ -1,0 +1,24 @@
+<jitbrain version="1">
+  <drive class="example.Drive"/>
+  <device id="shooter" class="example.Shooter"/>
+  <device id="midbrain" class="example.Midbrain"/>
+  <servo id="rgb" config="rgbIndicator"/>
+
+  <condition name="shooter-ready" device="shooter" method="atSpeed"/>
+  <condition name="jammed" device="shooter" method="isJammed"/>
+
+  <command name="spin-up" device="shooter" method="spinTo" done-when="shooter-ready" cancel="idle">
+    <param name="rpm" type="double" min="0" max="6000"/>
+  </command>
+  <command name="shoot-pollen" device="midbrain" method="shootPollen" cancel="stopShooting">
+    <param name="count" type="int" default="1" min="1"/>
+  </command>
+  <command name="drop-pollen" device="midbrain" method="dropPollen"/>
+  <command name="light" device="rgb" method="setPosition">
+    <param name="color" type="double" min="0" max="1">
+      <value name="off" is="0.0"/>
+      <value name="blue" is="0.611"/>
+      <value name="red" is="0.277"/>
+    </param>
+  </command>
+</jitbrain>
