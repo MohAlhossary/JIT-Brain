@@ -1,0 +1,36 @@
+//
+// jitbrain-ftc: JIT Brain on an FTC robot without Mercurial. Scripts and emitted routines run in a
+// plain LinearOpMode; Pedro Pathing does the driving (see PedroDrive in jitbrain-pedro).
+// jitbrain-mercurial builds on this module for the parts both share (files on the robot, hardware).
+//
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'io.github.wicrobotics.jitbrain.ftc'
+    compileSdkVersion 34
+
+    defaultConfig {
+        minSdkVersion 24
+        targetSdkVersion 28
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    api project(':jitbrain-core')
+    api project(':jitbrain-pedro')
+
+    // Supplied by the robot app; the versions follow build.dependencies.gradle.
+    compileOnly 'org.firstinspires.ftc:RobotCore:12.0.0'
+    compileOnly 'org.firstinspires.ftc:Hardware:12.0.0'
+
+    // Desktop tests: emitted code is compiled against the real FTC SDK.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.firstinspires.ftc:RobotCore:12.0.0'
+    testImplementation 'org.firstinspires.ftc:Hardware:12.0.0'
+    testImplementation testFixtures(project(':jitbrain-core'))
+}

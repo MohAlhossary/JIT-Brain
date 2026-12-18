@@ -352,6 +352,11 @@ public final class DeviceRegistry implements Robot {
     }
 
     /** The ids of all devices, in the order they were created. */
+    /** Every device, in the order the mapping file lists them. */
+    public List<Object> devices() {
+        return Collections.unmodifiableList(new ArrayList<>(devices.values()));
+    }
+
     public List<String> deviceIds() {
         return Collections.unmodifiableList(new ArrayList<>(devices.keySet()));
     }

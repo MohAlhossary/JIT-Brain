@@ -1,4 +1,4 @@
-package io.github.wicrobotics.jitbrain.mercurial;
+package io.github.wicrobotics.jitbrain.ftc;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;

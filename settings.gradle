@@ -14,5 +14,7 @@ include ':jitbrain-core'
 project(':jitbrain-core').projectDir = file('jitbrain/core')
 include ':jitbrain-pedro'
 project(':jitbrain-pedro').projectDir = file('jitbrain/pedro')
+include ':jitbrain-ftc'
+project(':jitbrain-ftc').projectDir = file('jitbrain/ftc')
 include ':jitbrain-mercurial'
 project(':jitbrain-mercurial').projectDir = file('jitbrain/mercurial')

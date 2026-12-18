@@ -51,6 +51,11 @@ public final class Routine {
     public final class Item {
         final Step step;
 
+        /** The step this item stands for: ask a run about it with {@code run.status(item.step())}. */
+        public Step step() {
+            return step;
+        }
+
         Item(Step step) {
             this.step = step;
         }

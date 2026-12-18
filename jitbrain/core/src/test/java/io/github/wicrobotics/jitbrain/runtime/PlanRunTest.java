@@ -475,7 +475,7 @@ public class PlanRunTest {
 
             @Override
             public boolean isActive() {
-                return now[0] < 30;
+                return now[0] < 7;   // STOP is pressed two seconds after PLAY
             }
 
             @Override
@@ -485,7 +485,60 @@ public class PlanRunTest {
             }
         }).run(plan, mapping);
         assertEquals("[there at 5.5]", log.toString());
-        assertTrue(loops[0] < 40);
+        assertEquals(100, loops[0], 1);   // the loop goes on until STOP, after the last step too
+    }
+
+    @Test
+    public void theLoopUpdatesPeriodicDevicesUntilStop() {
+        final double[] now = {0};
+        final int[] updates = {0};
+        final int[] updatesAtEnd = {-1};
+        final List<String> order = new ArrayList<>();
+        Clock clock = new Clock() {
+            @Override
+            public double seconds() {
+                return now[0];
+            }
+        };
+        Periodic sensor = new Periodic() {
+            @Override
+            public void update() {
+                updates[0]++;
+                if (order.size() < 4) order.add("update");
+            }
+        };
+        io.github.wicrobotics.jitbrain.routine.Routine routine = new io.github.wicrobotics.jitbrain.routine.Routine("x", null);
+        routine.waitFor(0.5);
+        routine.command("note", null).does(new Runnable() {
+            @Override
+            public void run() {
+                updatesAtEnd[0] = updates[0];
+            }
+        });
+        final PlanRun run = routine.build(null, clock, null);
+        // the same device listed twice is updated once per loop
+        LoopBackend.run(run, java.util.Arrays.asList(sensor, "not periodic", sensor), new LoopBackend.Host() {
+            @Override
+            public boolean waitForStart() {
+                assertEquals(0, updates[0]);
+                return true;
+            }
+
+            @Override
+            public boolean isActive() {
+                return now[0] < 2;
+            }
+
+            @Override
+            public void loop(PlanRun r) {
+                if (order.size() < 4) order.add("loop");
+                now[0] += TICK;
+            }
+        });
+        assertEquals("[update, loop, update, loop]", order.toString());
+        assertEquals(26, updatesAtEnd[0], 1);   // sensors are read before the steps move on
+        assertEquals(100, updates[0], 1);       // and still after the last step, until STOP
+        assertTrue(run.isOver());
     }
 
     @Test

@@ -9,15 +9,16 @@ import java.util.Locale;
 
 import dev.frozenmilk.dairy.mercurial.ftc.Context;
 import io.github.wicrobotics.jitbrain.geometry.Pose;
+import io.github.wicrobotics.jitbrain.ftc.FtcHardware;
 import io.github.wicrobotics.jitbrain.mapping.Mapping;
 import io.github.wicrobotics.jitbrain.plan.Plan;
-import io.github.wicrobotics.jitbrain.plan.Step;
 import io.github.wicrobotics.jitbrain.routine.Routine;
 import io.github.wicrobotics.jitbrain.runtime.Backend;
 import io.github.wicrobotics.jitbrain.runtime.Clock;
 import io.github.wicrobotics.jitbrain.runtime.DeviceRegistry;
 import io.github.wicrobotics.jitbrain.runtime.DriveAdapter;
 import io.github.wicrobotics.jitbrain.runtime.PlanRun;
+import io.github.wicrobotics.jitbrain.runtime.Progress;
 
 /**
  * Runs a plan inside a Mercurial program: builds the robot's devices from the mapping file, starts a
@@ -101,37 +102,11 @@ public final class MercurialBackend implements Backend {
         final Telemetry.Item pose = items[3];
         final double[] finishedAt = {-1};
         Runnable display = () -> {
-            if (!run.hasBegun()) {
-                state.setValue(ready);
-            } else if (run.isOver()) {
-                if (finishedAt[0] < 0) finishedAt[0] = run.time();
-                state.setValue(String.format(Locale.US, "finished in %.1f s", finishedAt[0]));
-            } else {
-                state.setValue(String.format(Locale.US, "%.1f s", run.time()));
-            }
-            int done = 0;
-            int waiting = 0;
-            int skipped = 0;
-            int failed = 0;
-            StringBuilder now = new StringBuilder();
-            for (Step step : plan.steps) {
-                if (step.isBlock()) continue;
-                switch (run.status(step)) {
-                    case RUNNING:
-                        if (now.length() > 0) now.append(", ");
-                        now.append(step.idGiven ? step.id : step.command);
-                        break;
-                    case DONE: done++; break;
-                    case SKIPPED: skipped++; break;
-                    case CUT_SHORT: done++; break;
-                    case FAILED: failed++; break;
-                    default: waiting++;
-                }
-            }
-            running.setValue(now.length() == 0 ? "-" : now.toString());
-            counts.setValue(done + " done, " + waiting + " waiting"
-                    + (skipped > 0 ? ", " + skipped + " SKIPPED" : "")
-                    + (failed > 0 ? ", " + failed + " FAILED" : ""));
+            if (run.isOver() && finishedAt[0] < 0) finishedAt[0] = run.time();
+            Progress progress = Progress.of(plan, run, finishedAt[0]);
+            state.setValue(run.hasBegun() ? progress.time : ready);
+            running.setValue(progress.running);
+            counts.setValue(progress.steps);
             if (drive != null) {
                 Pose p = drive.pose();
                 pose.setValue(String.format(Locale.US, "x %.1f  y %.1f  heading %.0f", p.x, p.y, p.heading));

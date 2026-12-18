@@ -1,23 +1,17 @@
 package io.github.wicrobotics.jitbrain.mercurial;
 
-import android.content.res.AssetManager;
 
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import dev.frozenmilk.dairy.mercurial.ftc.Context;
 import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 import io.github.wicrobotics.jitbrain.files.ScriptFolder;
+import io.github.wicrobotics.jitbrain.ftc.FtcFiles;
 import io.github.wicrobotics.jitbrain.util.Problem;
 import io.github.wicrobotics.jitbrain.util.ScriptError;
 
@@ -39,7 +33,7 @@ import io.github.wicrobotics.jitbrain.util.ScriptError;
  */
 public final class JitBrain {
     /** The folder inside {@code /sdcard/FIRST}, and inside the app's assets. */
-    public static final String FOLDER = "jitbrain";
+    public static final String FOLDER = FtcFiles.FOLDER;
     private static final String TAG = MercurialBackend.TAG;
     private static final String DEFAULT_GROUP = "JIT Brain";
     private static final int MAX_PROBLEMS_SHOWN = 8;
@@ -66,18 +60,11 @@ public final class JitBrain {
 
     /** The scripts folder on this robot. */
     public static File folder() {
-        return new File(AppUtil.FIRST_FOLDER, FOLDER);
+        return FtcFiles.folder();
     }
 
     private static void registerScripts(MercurialFTC.ProgramRegistrationHelper helper) {
-        final ScriptFolder folder = new ScriptFolder(folder());
-        try {
-            for (String note : folder.install(shippedFiles())) RobotLog.ii(TAG, note);
-        } catch (IOException e) {
-            RobotLog.ee(TAG, e, "could not copy the scripts that come with the app");
-        }
-        for (String note : folder.convertDrawings()) RobotLog.ii(TAG, note);
-
+        final ScriptFolder folder = FtcFiles.prepare();
         for (final ScriptFolder.Entry entry : folder.scripts()) {
             MercurialFTC.RegisterableProgram program = MercurialFTC.autonomous(ctx -> {
                 run(ctx, folder, entry.file);
@@ -112,16 +99,7 @@ public final class JitBrain {
             RobotLog.ii(TAG, ready);
             new MercurialBackend(ctx, JitBrain.class.getClassLoader(), ready).run(loaded.plan, loaded.mapping);
         } catch (ScriptError e) {
-            List<Problem> problems = e.problems();
-            telemetry.addLine("JIT Brain cannot run " + script.getName() + ". The robot will not move.");
-            for (int i = 0; i < problems.size(); i++) {
-                RobotLog.ee(TAG, problems.get(i).toString());
-                if (i < MAX_PROBLEMS_SHOWN) telemetry.addLine((i + 1) + ". " + problems.get(i));
-            }
-            if (problems.size() > MAX_PROBLEMS_SHOWN) {
-                telemetry.addLine("... and " + (problems.size() - MAX_PROBLEMS_SHOWN) + " more (see the robot log).");
-            }
-            telemetry.addLine("Fix the file in " + folder.dir() + " and press INIT again.");
+            FtcFiles.explain(telemetry, e, script);
             showUntilStopped(ctx);
         }
     }
@@ -141,27 +119,5 @@ public final class JitBrain {
                 return;
             }
         }
-    }
-
-    /** The files in the app's {@code assets/jitbrain} folder. */
-    private static Map<String, String> shippedFiles() throws IOException {
-        Map<String, String> files = new LinkedHashMap<>();
-        AssetManager assets = AppUtil.getDefContext().getAssets();
-        String[] names = assets.list(FOLDER);
-        if (names == null) return files;
-        for (String name : names) {
-            InputStream in;
-            try {
-                in = assets.open(FOLDER + "/" + name);
-            } catch (IOException e) {
-                continue;   // a sub-folder
-            }
-            try {
-                files.put(name, ScriptFolder.read(in));
-            } finally {
-                in.close();
-            }
-        }
-        return files;
     }
 }
