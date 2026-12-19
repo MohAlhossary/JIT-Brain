@@ -9,7 +9,7 @@ import org.xml.sax.helpers.DefaultHandler;
 
 import java.io.StringReader;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,8 +25,6 @@ import io.github.wicrobotics.jitbrain.util.ScriptError;
 public final class MappingReader {
     private MappingReader() {}
 
-    private static final List<String> HARDWARE = Arrays.asList("servo", "motor", "crservo");
-
     /** @throws ScriptError listing every problem found */
     public static Mapping read(String xml, String file) {
         Problems problems = new Problems(file);
@@ -34,10 +32,11 @@ public final class MappingReader {
         Mapping mapping = new Mapping();
         mapping.file = file;
 
-        if (!root.name.equals("jitbrain")) {
-            problems.error(root.line, "the outermost element must be <jitbrain>, not <" + root.name + ">.");
+        if (!root.name.equals(Language.MAPPING_TAG)) {
+            problems.error(root.line, "the outermost element must be <" + Language.MAPPING_TAG + ">, not <" + root.name + ">.");
             problems.throwIfErrors();
         }
+        checkAttrs(root, problems);
         String version = root.attrs.get("version");
         if (version == null) {
             problems.error(root.line, "<jitbrain> needs a version.", "Write <jitbrain version=\"" + Language.VERSION + "\">.");
@@ -49,22 +48,17 @@ public final class MappingReader {
         // Devices first, so commands and conditions can be checked against them wherever they appear.
         for (Element e : root.children) {
             if (e.name.equals("drive")) readDevice(e, "drive", mapping, problems);
-            else if (e.name.equals("device") || HARDWARE.contains(e.name)) readDevice(e, null, mapping, problems);
+            else if (e.name.equals("device") || Language.HARDWARE_TAGS.contains(e.name)) readDevice(e, null, mapping, problems);
         }
         for (Element e : root.children) {
             if (e.name.equals("condition")) readCondition(e, mapping, problems);
         }
+        Set<String> items = Language.CHILDREN.get(Language.MAPPING_TAG);
         for (Element e : root.children) {
-            switch (e.name) {
-                case "drive": case "device": case "servo": case "motor": case "crservo": case "condition":
-                    break;
-                case "command":
-                    readCommand(e, mapping, problems);
-                    break;
-                default:
-                    problems.error(e.line, "unknown element <" + e.name + ">.",
-                            Names.didYouMean(e.name, Arrays.asList("drive", "device", "servo", "motor", "crservo",
-                                    "condition", "command")));
+            if (!items.contains(e.name)) {
+                problems.error(e.line, "unknown element <" + e.name + ">.", Names.didYouMean(e.name, items));
+            } else if (e.name.equals("command")) {
+                readCommand(e, mapping, problems);
             }
         }
         problems.throwIfErrors();
@@ -72,9 +66,8 @@ public final class MappingReader {
     }
 
     private static void readDevice(Element e, String fixedId, Mapping mapping, Problems problems) {
-        boolean hardware = HARDWARE.contains(e.name);
-        checkAttrs(e, problems, fixedId != null ? new String[]{"class"}
-                : hardware ? new String[]{"id", "config"} : new String[]{"id", "class", "needs"});
+        boolean hardware = Language.HARDWARE_TAGS.contains(e.name);
+        checkAttrs(e, problems);
         String id = fixedId != null ? fixedId : required(e, "id", problems);
         String className = hardware ? null : required(e, "class", problems);
         String config = hardware ? required(e, "config", problems) : null;
@@ -109,7 +102,7 @@ public final class MappingReader {
     }
 
     private static void readCondition(Element e, Mapping mapping, Problems problems) {
-        checkAttrs(e, problems, "name", "device", "method");
+        checkAttrs(e, problems);
         String name = required(e, "name", problems);
         String device = required(e, "device", problems);
         String method = required(e, "method", problems);
@@ -132,7 +125,7 @@ public final class MappingReader {
     }
 
     private static void readCommand(Element e, Mapping mapping, Problems problems) {
-        checkAttrs(e, problems, "name", "device", "method", "done-when", "cancel");
+        checkAttrs(e, problems);
         String name = required(e, "name", problems);
         String device = required(e, "device", problems);
         String method = required(e, "method", problems);
@@ -141,7 +134,7 @@ public final class MappingReader {
 
         List<ParamDef> params = new ArrayList<>();
         for (Element p : e.children) {
-            if (!p.name.equals("param")) {
+            if (!Language.CHILDREN.get("command").contains(p.name)) {
                 problems.error(p.line, "unknown element <" + p.name + "> inside <command>.", "Only <param> goes here.");
                 continue;
             }
@@ -162,7 +155,7 @@ public final class MappingReader {
             problems.error(e.line, "\"" + name + "\" is not a valid command name.", NAME_RULE);
             return;
         }
-        if (Language.isReserved(name)) {
+        if (Language.RESERVED_KEYS.contains(name)) {
             problems.error(e.line, "\"" + name + "\" is a word of the language itself and cannot be a command name.",
                     "Pick another name.");
             return;
@@ -181,13 +174,13 @@ public final class MappingReader {
     }
 
     private static ParamDef readParam(Element p, Problems problems) {
-        checkAttrs(p, problems, "name", "type", "min", "max", "default");
+        checkAttrs(p, problems);
         String name = required(p, "name", problems);
         String type = p.attrs.get("type");
-        if (type == null) type = "double";
-        if (!Language.PARAM_TYPES.contains(type)) {
+        if (type == null) type = Language.DEFAULT_TYPE;
+        if (!Language.PARAM_TYPE_WORDS.contains(type)) {
             problems.error(p.line, "unknown parameter type \"" + type + "\".",
-                    "Use one of: " + Names.join(Language.PARAM_TYPES) + ".");
+                    "Use one of: " + Names.join(Language.PARAM_TYPE_WORDS) + ".");
             return null;
         }
         boolean numeric = type.equals("double") || type.equals("int");
@@ -199,11 +192,11 @@ public final class MappingReader {
 
         Map<String, Object> values = new LinkedHashMap<>();
         for (Element v : p.children) {
-            if (!v.name.equals("value")) {
+            if (!Language.CHILDREN.get("param").contains(v.name)) {
                 problems.error(v.line, "unknown element <" + v.name + "> inside <param>.", "Only <value> goes here.");
                 continue;
             }
-            checkAttrs(v, problems, "name", "is");
+            checkAttrs(v, problems);
             String vName = required(v, "name", problems);
             String is = required(v, "is", problems);
             if (vName == null || is == null) continue;
@@ -282,8 +275,9 @@ public final class MappingReader {
         return value.trim();
     }
 
-    private static void checkAttrs(Element e, Problems problems, String... allowed) {
-        List<String> ok = Arrays.asList(allowed);
+    /** Reports every attribute the grammar does not give this element. */
+    private static void checkAttrs(Element e, Problems problems) {
+        Set<String> ok = Language.ATTRIBUTES.get(e.name);
         for (String attr : e.attrs.keySet()) {
             if (!ok.contains(attr)) {
                 problems.error(e.line, "<" + e.name + "> has no attribute \"" + attr + "\".", Names.didYouMean(attr, ok));

@@ -319,7 +319,7 @@ public final class Routine {
     public Item rotateBy(double degrees) {
         Item item = add("rotate", Step.Kind.ROTATE, Step.DRIVE, true);
         item.step.args.put("by", degrees);
-        item.step.args.put("tolerance", Language.DEFAULT_ROTATE_TOLERANCE);
+        item.step.args.put("tolerance", Language.DEFAULT_TOLERANCE);
         return item;
     }
 
@@ -327,7 +327,7 @@ public final class Routine {
     public Item rotateTo(double degrees) {
         Item item = add("rotate", Step.Kind.ROTATE, Step.DRIVE, true);
         item.step.args.put("to", degrees);
-        item.step.args.put("tolerance", Language.DEFAULT_ROTATE_TOLERANCE);
+        item.step.args.put("tolerance", Language.DEFAULT_TOLERANCE);
         return item;
     }
 

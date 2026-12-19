@@ -114,9 +114,9 @@ public final class ScriptReader {
             return;
         }
         for (String key : root.entries().keySet()) {
-            if (!Language.TOP_LEVEL.contains(key)) {
+            if (!Language.SCRIPT_KEYS.contains(key)) {
                 problems.error(root.keyLine(key), "unknown section \"" + key + "\".",
-                        Names.didYouMean(key, Language.TOP_LEVEL));
+                        Names.didYouMean(key, Language.SCRIPT_KEYS));
             }
         }
 
@@ -137,7 +137,7 @@ public final class ScriptReader {
         if (start == null) {
             problems.error(root.line, "the script must say where the robot starts.",
                     "Add \"start: {x: 0, y: 0, heading: 0}\" with the real values.");
-        } else if (checkMap(start, "\"start\"", "x", "y", "heading")) {
+        } else if (checkMap(start, "\"start\"", Language.POSE_KEYS)) {
             Double x = requiredNumber(start, "x", "\"start\"");
             Double y = requiredNumber(start, "y", "\"start\"");
             Double heading = requiredNumber(start, "heading", "\"start\"");
@@ -300,7 +300,7 @@ public final class ScriptReader {
     /** A point written as {x, y}, as [x, y] or, when allowed, as the name of an entry in "points". */
     private Point point(YNode node, String what, boolean allowName) {
         if (node.isMap()) {
-            if (!checkMap(node, what, "x", "y")) return null;
+            if (!checkMap(node, what, Language.POINT_KEYS)) return null;
             Double x = requiredNumber(node, "x", what);
             Double y = requiredNumber(node, "y", what);
             return x == null || y == null ? null : new Point(x, y);
@@ -346,7 +346,7 @@ public final class ScriptReader {
                             "For example: - {until: 0.5, heading: {constant: 90}}");
                     return null;
                 }
-                if (!checkMap(item, "a heading piece", "until", "heading")) return null;
+                if (!checkMap(item, "a heading piece", Language.HEADING_PIECE_KEYS)) return null;
                 Double until = requiredNumber(item, "until", "a heading piece");
                 YNode h = item.get("heading");
                 if (h == null) {
@@ -377,7 +377,7 @@ public final class ScriptReader {
             problems.error(node.line, "\"heading\" is empty.", HEADING_HINT);
             return null;
         }
-        if (!checkKeys(node, "\"heading\"", Language.HEADING_KEYS)) return null;
+        if (!checkKeys(node, "\"heading\"", Language.SIMPLE_HEADING_KEYS)) return null;
         boolean reverse = false;
         if (node.has("reverse")) {
             YNode r = node.get("reverse");
@@ -462,7 +462,7 @@ public final class ScriptReader {
         } else if (item.isMap()) {
             for (Map.Entry<String, YNode> e : item.entries().entrySet()) {
                 String key = e.getKey();
-                if (Language.MODIFIERS.contains(key)) continue;
+                if (Language.STEP_RULE_KEYS.contains(key)) continue;
                 if (!isCommand(key)) {
                     problems.error(item.keyLine(key), "unknown command \"" + key + "\".", commandHint(key));
                     return null;
@@ -538,7 +538,7 @@ public final class ScriptReader {
                     "For example: repeat: {times: 3, steps: [shoot-pollen]}");
             return;
         }
-        if (!checkMap(value, "\"repeat\"", "times", "steps")) return;
+        if (!checkMap(value, "\"repeat\"", Language.REPEAT_KEYS)) return;
         YNode times = value.get("times");
         YNode steps = value.get("steps");
         if (times == null || !times.isNumber() || times.number() != Math.rint(times.number())
@@ -561,14 +561,14 @@ public final class ScriptReader {
     }
 
     private boolean isCommand(String word) {
-        if (Language.CORE_COMMANDS.contains(word)) return true;
-        if (mapping == null) return Names.isName(word) && !Language.isReserved(word);
+        if (Language.CORE_COMMAND_KEYS.contains(word)) return true;
+        if (mapping == null) return Names.isName(word) && !Language.RESERVED_KEYS.contains(word);
         return mapping.commands.containsKey(word);
     }
 
     private String commandHint(String word) {
-        Set<String> known = new LinkedHashSet<>(Language.CORE_COMMANDS);
-        known.addAll(Language.MODIFIERS);
+        Set<String> known = new LinkedHashSet<>(Language.CORE_COMMAND_KEYS);
+        known.addAll(Language.STEP_RULE_KEYS);
         if (mapping != null) known.addAll(mapping.commands.keySet());
         String hint = Names.didYouMean(word, known);
         if (hint != null) return hint;
@@ -711,7 +711,7 @@ public final class ScriptReader {
             return null;
         }
         if (node.has("path") || node.has("progress")) {
-            if (!checkMap(node, "\"at-location\"", "path", "progress")) return null;
+            if (!checkMap(node, "\"at-location\"", Language.PATH_PLACE_KEYS)) return null;
             YNode path = node.get("path");
             if (path == null || !path.isScalar()) {
                 problems.error(node.line, "\"at-location\" needs \"path:\" with the name of a path.");
@@ -731,7 +731,7 @@ public final class ScriptReader {
             }
             return new Constraint.AtLocation(path.text, progress, node.line);
         }
-        if (!checkMap(node, "\"at-location\"", "x", "y", "point", "within")) return null;
+        if (!checkMap(node, "\"at-location\"", Language.FIELD_PLACE_KEYS)) return null;
         Point p;
         if (node.has("point")) {
             if (node.has("x") || node.has("y")) {
@@ -771,7 +771,7 @@ public final class ScriptReader {
             case FOLLOW: {
                 YNode name = value;
                 if (value.isMap()) {
-                    if (!checkMap(value, c, "path", "hold-end")) return;
+                    if (!checkMap(value, c, Language.FOLLOW_KEYS)) return;
                     name = value.get("path");
                     YNode hold = value.get("hold-end");
                     if (hold != null) {
@@ -793,14 +793,14 @@ public final class ScriptReader {
                     return;
                 }
                 step.args.put("path", name.text);
-                if (!step.args.containsKey("hold-end")) step.args.put("hold-end", Boolean.TRUE);
+                if (!step.args.containsKey("hold-end")) step.args.put("hold-end", Language.DEFAULT_HOLD_END);
                 followedPaths.add(name.text);
                 break;
             }
             case GO_TO: {
                 Point p;
                 if (value.isMap() && (value.has("heading") || value.has("point"))) {
-                    if (!checkMap(value, c, "x", "y", "point", "heading")) return;
+                    if (!checkMap(value, c, Language.GO_TO_KEYS)) return;
                     if (value.has("point")) {
                         if (value.has("x") || value.has("y")) {
                             problems.error(step.line, "\"go-to\" has both \"point\" and x/y.", "Keep only one of them.");
@@ -835,7 +835,7 @@ public final class ScriptReader {
                             "Use {forward: 10, left: 0} (robot directions) or {dx: 10, dy: 0} (field directions), in inches.");
                     return;
                 }
-                if (!checkMap(value, c, "forward", "left", "dx", "dy")) return;
+                if (!checkMap(value, c, Language.TRANSLATE_KEYS)) return;
                 boolean robot = value.has("forward") || value.has("left");
                 boolean field = value.has("dx") || value.has("dy");
                 if (robot && field) {
@@ -855,7 +855,7 @@ public final class ScriptReader {
                 YNode amount = value;
                 String key = "by";
                 if (value.isMap()) {
-                    if (!checkMap(value, c, "by", "to", "tolerance")) return;
+                    if (!checkMap(value, c, Language.ROTATE_KEYS)) return;
                     if (value.has("by") == value.has("to")) {
                         problems.error(step.line,
                                 "\"rotate\" needs exactly one of \"by\" (a turn) or \"to\" (a heading).",
@@ -880,7 +880,7 @@ public final class ScriptReader {
                 }
                 step.args.put(key, amount.number());
                 if (!step.args.containsKey("tolerance")) {
-                    step.args.put("tolerance", Language.DEFAULT_ROTATE_TOLERANCE);
+                    step.args.put("tolerance", Language.DEFAULT_TOLERANCE);
                 }
                 break;
             }
@@ -891,7 +891,7 @@ public final class ScriptReader {
                             "For example: hold: {x: 56, y: 30, heading: 90}");
                     return;
                 }
-                if (!checkMap(value, c, "x", "y", "heading")) return;
+                if (!checkMap(value, c, Language.HOLD_KEYS)) return;
                 for (String key : Arrays.asList("x", "y", "heading")) {
                     Double d = requiredNumber(value, key, c);
                     if (d == null) return;
@@ -1235,7 +1235,7 @@ public final class ScriptReader {
     // ------------------------------------------------------------------ small helpers
 
     private static final Pattern REF = Pattern.compile("\\s*([a-z][a-z0-9_-]*)\\s*(?:\\+(.+))?");
-    private static final Pattern DURATION = Pattern.compile("(\\d+\\.?\\d*|\\.\\d+)\\s*(ms|s)?");
+    private static final Pattern DURATION = Pattern.compile(Language.DURATION_PATTERN);
     private static final String DURATION_HINT = "Write a time such as 2s, 0.5s or 500ms.";
     private static final String NAME_RULE =
             "Names start with a lower-case letter and use only lower-case letters, digits and dashes.";
@@ -1280,7 +1280,7 @@ public final class ScriptReader {
         return node.number();
     }
 
-    private boolean checkMap(YNode node, String what, String... allowed) {
+    private boolean checkMap(YNode node, String what, Set<String> allowed) {
         if (!node.isMap()) {
             StringBuilder shape = new StringBuilder("{");
             for (String key : allowed) {
@@ -1290,7 +1290,7 @@ public final class ScriptReader {
             problems.error(node.line, what + " must be written as " + shape + "}.");
             return false;
         }
-        return checkKeys(node, what, new LinkedHashSet<>(Arrays.asList(allowed)));
+        return checkKeys(node, what, allowed);
     }
 
     private boolean checkKeys(YNode node, String what, Set<String> allowed) {

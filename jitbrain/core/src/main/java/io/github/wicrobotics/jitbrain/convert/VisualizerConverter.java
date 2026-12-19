@@ -274,7 +274,7 @@ public final class VisualizerConverter {
             String base = Names.slug(wanted, fallback);
             if (!Names.isName(base)) base = "path-" + base;
             String name = base;
-            for (int k = 2; usedNames.contains(name) || Language.isReserved(name); k++) name = base + "-" + k;
+            for (int k = 2; usedNames.contains(name) || Language.RESERVED_KEYS.contains(name); k++) name = base + "-" + k;
             usedNames.add(name);
             return name;
         }

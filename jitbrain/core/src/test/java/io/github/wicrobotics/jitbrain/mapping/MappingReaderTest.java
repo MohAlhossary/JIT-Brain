@@ -126,4 +126,15 @@ public class MappingReaderTest {
             }
         }
     }
+
+    @Test
+    public void theOutermostElementHasOnlyTheAttributesTheGrammarGivesIt() {
+        try {
+            MappingReader.read("<jitbrain version=\"1\" verison=\"1\"/>", "mapping.xml");
+            fail();
+        } catch (ScriptError e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("<jitbrain> has no attribute \"verison\""));
+            assertTrue(e.getMessage(), e.getMessage().contains("Did you mean \"version\"?"));
+        }
+    }
 }

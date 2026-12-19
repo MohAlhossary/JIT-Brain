@@ -22,7 +22,8 @@ disagree, that is a bug.
 - [What happens while the script runs](#what-happens-while-the-script-runs)
 - [The mapping file](#the-mapping-file)
 - [Mistakes that are caught at INIT](#mistakes-that-are-caught-at-init)
-- [Grammar summary](#grammar-summary)
+- [Grammar](#grammar)
+- [Versioning](#versioning)
 
 ## A complete example
 
@@ -456,49 +457,13 @@ as `line 14: unknown command "shot". Did you mean "shoot-pollen"?`
 Warnings do not stop the autonomous: an empty `steps:` list, and `wait-at-most` on a step with nothing
 to wait for.
 
-## Grammar summary
+## Grammar
 
-```
-script      = jitbrain  [auto] [group] [then]  start  [points] [paths]  steps
-start       = {x: number, y: number, heading: number}
-points      = { name: point }
-paths       = { name: path }
-path        = {to: point, [from: point], [curve: [point...] | through: [point...]], [heading: heading]}
-            | {segments: [path...], [from: point], [heading: heading]}
-heading     = simple | [ {until: 0..1, heading: simple} ... ]
-simple      = tangent | reverse-tangent | {constant: deg} | {linear: [deg, deg], [reverse: bool]}
-            | {facing: point, [reverse: bool]}
-point       = {x: number, y: number} | [number, number] | name
-steps       = [ step... ]
-step        = command-name                        (a command without a value)
-            | {command-name: value, rule...}
-rule        = id: name
-            | start-after: refs | start-with: refs | before: names
-            | at-time: time | at-location: place | when: conditions
-            | wait-at-most: time | if-late: skip|run | run-at-most: time
-refs        = ref | [ref...]
-ref         = name | name + time
-place       = {path: name, progress: 0..1} | {x: number, y: number, [within: inches]}
-            | {point: name, [within: inches]}
-conditions  = condition | [condition...]
-condition   = name | not name
-time        = number | number s | number ms
-name        = lower-case letter, then lower-case letters, digits or dashes
+The exact shape of a script and of a mapping file is in [GRAMMAR.md](GRAMMAR.md), in a notation a
+program reads: the lists of keys and words the reader accepts are generated from it.
 
-core commands
-  follow: name | {path: name, [hold-end: bool]}
-  go-to: point | {x, y, [heading]} | {point: name, [heading]}
-  translate: {[forward: in], [left: in]} | {[dx: in], [dy: in]}
-  rotate: deg | {by: deg | to: deg, [tolerance: deg]}
-  hold: (nothing) | {x, y, heading}
-  stop: (nothing)
-  wait: time
-  log: text
-  together: steps
-  in-order: steps
-  repeat: {times: 1..100, steps: steps}
-```
+## Versioning
 
-**Versioning.** `jitbrain: 1` at the top of a script and `version="1"` in a mapping file name this
+`jitbrain: 1` at the top of a script and `version="1"` in a mapping file name this
 version of the language. A later version that changes the meaning of existing scripts will use a new
 number, and JIT Brain will say so rather than run an old script differently.

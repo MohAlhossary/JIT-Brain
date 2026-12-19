@@ -151,7 +151,7 @@ public final class SchemaWriter {
 
         // ---- the robot's own commands ----
         List<Object> commandNames = new ArrayList<>();
-        commandNames.addAll(Language.CORE_COMMANDS);
+        commandNames.addAll(Language.CORE_COMMAND_KEYS);
         if (mapping != null) {
             for (CommandDef def : mapping.commands.values()) {
                 props.put(def.name, command(def));

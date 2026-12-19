@@ -9,6 +9,7 @@ The robot reads both when INIT is pressed ("JIT" here means "at run time"). A mi
 file is listed on the Driver Station with its line number and a suggestion, and the robot does not move.
 
 - [LANGUAGE.md](LANGUAGE.md) defines the script language and the mapping file.
+- [GRAMMAR.md](GRAMMAR.md) gives the exact shape of both files; `Language.java` is generated from it.
 - [TELEOP-IDEAS.md](TELEOP-IDEAS.md) lists what the same package can do for TeleOp.
 - [docs/CLASSES.md](docs/CLASSES.md) describes every package, class and interface, and how each
   relates to the design that was reviewed before the build.
@@ -61,6 +62,7 @@ To edit a file on the robot use Android Studio's Device Explorer, or
 | `:jitbrain-pedro` | `jitbrain/pedro` | core paths → Pedro paths (`PedroPaths`); a drive on Pedro's `Follower` (`PedroDrive`) | Pedro Pathing |
 | `:jitbrain-ftc` | `jitbrain/ftc` | files on the robot, plain-`LinearOpMode` runner (`FtcLoop`, `FtcScripts`) | FTC SDK |
 | `:jitbrain-mercurial` | `jitbrain/mercurial` | runs scripts as MercurialFTC programs (`JitBrain`, `MercurialBackend`) | MercurialFTC |
+| `:jitbrain-utils` | `jitbrain/utils` | reads `GRAMMAR.md` and generates core's `lang/Language.java`; a tool, not part of the robot app | plain Java |
 
 The Java package is `io.github.wicrobotics.jitbrain`. It is only a name; rename it before publishing
 the library if you prefer another.
@@ -83,6 +85,8 @@ gradlew :jitbrain-core:jitbrain --args="schema mapping.xml -o jitbrain.schema.js
 ```
 
 - `check` finds the same mistakes the robot would find at INIT, on your laptop.
+- After changing `GRAMMAR.md`, `gradlew :jitbrain-utils:generateLanguage` writes the new
+  `Language.java`; `gradlew :jitbrain-utils:checkGrammar` only checks.
 - `schema` writes a JSON Schema that makes editors (VS Code with the YAML extension) complete
   command names and underline mistakes while you type.
 
@@ -149,10 +153,11 @@ mechanism), `brain/Midbrain` (the game actions), `brain/Cortex` (TeleOp) and
 
 ## What is tested
 
-`gradlew :jitbrain-core:test :jitbrain-pedro:test :jitbrain-ftc:testDebugUnitTest :jitbrain-mercurial:testDebugUnitTest :TeamCode:testDebugUnitTest`
-runs 100 tests on a laptop, among them:
+`gradlew :jitbrain-utils:test :jitbrain-core:test :jitbrain-pedro:test :jitbrain-ftc:testDebugUnitTest :jitbrain-mercurial:testDebugUnitTest :TeamCode:testDebugUnitTest`
+runs 109 tests on a laptop, among them:
 
 - the converter on real Visualizer files, and the reader's error messages;
+- the grammar notation, the generator, and that `Language.java` matches `GRAMMAR.md`;
 - the engine on a simulated robot with a pretend clock: every constraint, limit and block;
 - scripts on the **real Mercurial scheduler**;
 - paths compared point by point with the paths Pedro builds;

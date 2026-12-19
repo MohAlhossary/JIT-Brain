@@ -1,0 +1,58 @@
+//
+// jitbrain-utils: reads jitbrain/GRAMMAR.md and generates the language's Java file (lang/Language.java).
+// A tool for whoever changes the language; it is not part of the robot app.
+// Plain Java with no dependencies, and on purpose not on jitbrain-core: it must still run when a
+// grammar change has left core's Language.java out of date.
+//
+plugins {
+    id 'java'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-options'
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
+def grammarFile = rootProject.file('jitbrain/GRAMMAR.md')
+def languageFile = rootProject.file('jitbrain/core/src/main/java/io/github/wicrobotics/jitbrain/lang/Language.java')
+
+test {
+    useJUnit()
+    // LanguageUpToDateTest compares these two files.
+    systemProperty 'jitbrain.grammar', grammarFile.absolutePath
+    systemProperty 'jitbrain.language', languageFile.absolutePath
+    inputs.file grammarFile
+    inputs.file languageFile
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+// gradlew :jitbrain-utils:generateLanguage   (after changing jitbrain/GRAMMAR.md)
+tasks.register('generateLanguage', JavaExec) {
+    group = 'jitbrain'
+    description = 'Generates jitbrain-core lang/Language.java from jitbrain/GRAMMAR.md.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.wicrobotics.jitbrain.utils.Main'
+    args 'generate', grammarFile.absolutePath, languageFile.absolutePath
+}
+
+// gradlew :jitbrain-utils:checkGrammar   (reports mistakes in the grammar, writes nothing)
+tasks.register('checkGrammar', JavaExec) {
+    group = 'jitbrain'
+    description = 'Checks jitbrain/GRAMMAR.md and says whether Language.java is up to date.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.wicrobotics.jitbrain.utils.Main'
+    args 'check', grammarFile.absolutePath, languageFile.absolutePath
+}

@@ -5,11 +5,12 @@ What each one is for, and how it relates to the design that was reviewed before 
 
 ## The short version
 
-The original design named **37** library classes. The library now has **59**.
+The original design named **37** library classes. The library now has **65**: 59 that run or
+check scripts, and 6 in `jitbrain-utils`, a tool that generates `Language` from the grammar.
 
 - **31 of the 37 are there under the same name** and do the same job.
 - **3 were renamed**, **1 was replaced by two classes**, **1 was dropped**, **1 is still not written**.
-- **30 are new.** None of them adds a feature the plan did not have. They are parts the plan
+- **30 are new** besides `jitbrain-utils`. None of them adds a feature the plan did not have. They are parts the plan
   described as behaviour without naming a class for it:
 
 | Why the class exists | Count | Classes |
@@ -60,7 +61,7 @@ Plain Java. Imports neither Mercurial, Pedro Pathing nor the FTC SDK.
 | Type | Kind | What it does | Original design |
 |---|---|---|---|
 | `ScriptReader` | class | Reads a script, checks it against the mapping, and produces a `Plan`. All mistakes are found here. | same |
-| `Language` | class | The fixed words of the language (core commands, constraint names) in one place, so the reader, the schema and the converter agree. | new; split from `ScriptReader` |
+| `Language` | class | The fixed words of the language and the mapping file: keys, words, attributes, defaults. **Generated** from `GRAMMAR.md` by `jitbrain-utils`; the readers check keys and attributes against it. | new; split from `ScriptReader` |
 | `SchemaWriter` | class | Writes the JSON Schema that lets an editor complete and check a script while it is typed. | new; the plan listed the schema file, not a class to write it |
 
 ### Package `plan`: a script after it has been checked
@@ -182,6 +183,23 @@ The only library module that imports MercurialFTC.
 | `ContinuationAdapter` | class | Lets a command method return Mercurial code instead of an `Action`. | new; what is left of "commands are Mercurial code" |
 | `EveryLoop` | class | Runs a piece of code once per loop; used by TeleOp. | new |
 
+## Module `jitbrain-utils`
+
+A tool for whoever changes the language; it is not in the robot app. It depends on nothing, not
+even `jitbrain-core`, so it still runs when a grammar change has left `Language` out of date.
+
+| Type | Kind | What it does | Original design |
+|---|---|---|---|
+| `Grammar` | class | The grammar as data: rules, and the kinds of expression (map, list, element, word, pattern, choice, rule name). | new |
+| `GrammarParser` | class | Reads the `ebnf` blocks of `GRAMMAR.md` into a `Grammar`. | new |
+| `GrammarChecker` | class | Finds mistakes the parser cannot see: unknown rules, a key twice, a bad regular expression, two defaults for one key. | new |
+| `GrammarError` | class | A mistake in the grammar, with its line. | new |
+| `LanguageGenerator` | class | Writes `Language.java` from a `Grammar`. | new |
+| `Main` | class | `generate` and `check`, run by Gradle as `generateLanguage` and `checkGrammar`. | new |
+
+The original design had a "grammar summary" written by hand; it now lives in `GRAMMAR.md` and is
+the source of `Language`.
+
 ## TeamCode (the BIOBUZZ robot)
 
 | Type | Kind | What it does | Original design |
@@ -208,5 +226,5 @@ more than the separation.
 | Delete `Localizer` and `DriveOutput` until the built-in follower is written | 2 | none today |
 | Replace the four emitter classes by `SourceEmitter` with its two choices | 4 | they were in the original design by name |
 | Fold `Actions` into `Action`, and `Progress` into `PlanRun` | 2 | larger files |
-| Fold `Language` into `ScriptReader` | 1 | the schema writer would depend on the reader |
+| Fold `Language` into `ScriptReader` | 1 | no longer possible without giving up generating it from the grammar |
 | Fold `Problems` into `Problem` | 1 | none |

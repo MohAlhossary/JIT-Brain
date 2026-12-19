@@ -1,6 +1,9 @@
 package io.github.wicrobotics.jitbrain.util;
 
 import java.util.Collection;
+import java.util.regex.Pattern;
+
+import io.github.wicrobotics.jitbrain.lang.Language;
 
 /** Helpers for "did you mean" suggestions and for turning free text into script names. */
 public final class Names {
@@ -80,16 +83,11 @@ public final class Names {
         return sb.length() == 0 ? fallback : sb.toString();
     }
 
-    /** True for names made of lower-case letters, digits and dashes that start with a letter. */
+    private static final Pattern NAME = Pattern.compile(Language.NAME_PATTERN);
+
+    /** True for names made of lower-case letters, digits and dashes that start with a letter (rule name in GRAMMAR.md). */
     public static boolean isName(String s) {
-        if (s == null || s.isEmpty()) return false;
-        char first = s.charAt(0);
-        if (!(first >= 'a' && first <= 'z')) return false;
-        for (int i = 1; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_')) return false;
-        }
-        return true;
+        return s != null && NAME.matcher(s).matches();
     }
 
     /** "shoot-pollen" becomes "shootPollen", for generated Java and Kotlin. */

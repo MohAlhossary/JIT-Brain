@@ -320,7 +320,7 @@ public class SourceEmitter implements Emitter {
                 break;
             case ROTATE:
                 call.append(step.has("to") ? "rotateTo(" + num(step.number("to")) : "rotateBy(" + num(step.number("by"))).append(")");
-                if (step.number("tolerance") != Language.DEFAULT_ROTATE_TOLERANCE) {
+                if (step.number("tolerance") != Language.DEFAULT_TOLERANCE) {
                     call.append(".tolerance(").append(num(step.number("tolerance"))).append(")");
                 }
                 break;
